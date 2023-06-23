@@ -3,7 +3,7 @@ download_wbd_national <- function(out_dir) {
   
   # set destination, download, and unzip file
   dest_file <- sprintf('%s/%s', out_dir, basename(url))
-  options(timeout=480) # Extend allowable download time
+  options(timeout=2000) # Extend allowable download time
   download.file(url, dest_file)
   utils::unzip(dest_file, exdir = out_dir)
   
