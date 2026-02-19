@@ -1,16 +1,170 @@
-source("0_config/src/authentication_helpers.R")
+# source("0_config/src/authentication_helpers.R")
 
 p0_targets <- list(
   
-  # Set ScienceBase item ID for water use reanalysis
-  tar_target(p0_sbitem_wu_reanalysis, "6334abe1d34e900e86c6dbb8"),
+  # Set ScienceBase item IDs
+  tar_target(p0_sbitem_wu_domestic, "67128380d34eb6a152fc5ba3"),
+  tar_target(p0_sbitem_huc12_iwaas, "63cb38b2d34e06fef14f40ad"),
+
+  # Data parameters
+  tar_target(
+    p0_vars,
+    c("domwditot", "domwdotot", "domwdtot")
+    # c("domwditot", "domwdotot", "domwdtot","tecufgw", "tecufsw", "tecuftot", 
+    #   "tewdfgw", "tewdfsw", "tewdftot", "tewdssw", "pswdgw", "pswdsw", 
+    #   "pswdtot", "pscutot", "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot")
+  ),
+  tar_target(
+    p0_focal_years,
+    2020
+  ),
+  tar_target(
+    p0_fetched_data_dir,
+    "1_fetch/out"
+  ),
+  # wu data from new SB items requires processing to match data companion format
+  tar_target(
+    p0_processed_wu_data_dir,
+    "2_process/out"
+  ),
+  tar_target(
+    p0_data_config_tbl,
+    tibble(
+      var = p0_vars
+    ) |>
+      mutate(
+        wu_cat = case_when(
+          grepl("ps", var) ~ "public supply",
+          grepl("te", var) ~ "thermoelectric",
+          grepl("irr", var) ~ "irrigation",
+          grepl("dom", var) ~ "domestic",
+          TRUE ~ NA
+        ),
+        wu_type = case_when(
+          grepl("wd", var) ~ "withdrawals",
+          grepl("cu", var) ~ "consumptive use",
+          TRUE ~ NA
+        ),
+        data_file_in_dir = case_when(
+          grepl("ps|te|irr", var) ~ p0_fetched_data_dir, 
+          grepl("dom|mi|ls|aq|ind", var) ~ file.path(p0_fetched_data_dir, wu_cat),
+          grepl("domwdtot", var) ~ p0_processed_wu_data_dir,
+          TRUE ~ NA
+        ),
+        data_file_in_name = case_when(
+          var == "domwditot" ~ "IWASS_wbd_huc12_indoor.csv",
+          var == "domwdotot" ~ "IWASS_wbd_huc12_outdoor.csv",
+          TRUE ~ NA
+        ),
+        data_file_out_dir = case_when(
+          grepl("ps|te|irr", var) ~ p0_fetched_data_dir, 
+          grepl("dom|mi|ls|aq|ind", var) ~ p0_processed_wu_data_dir,
+          TRUE ~ NA
+        ),
+        data_file_out_name = case_when(
+          grepl("dom|mi|ls|aq|ind", var) ~ stringr::str_glue("{var}_wide.csv"),
+          TRUE ~ NA
+        ),
+        map_start_year = case_when(
+          grepl("ps|te|irr", var) ~ 2010,
+          grepl("ls", var) ~ 2022,
+          grepl("aq", var) ~ 2023,
+          TRUE ~ 2020
+        ),
+        map_end_year = case_when(
+          grepl("ls", var) ~ 2022,
+          grepl("aq", var) ~ 2023,
+          TRUE ~ 2020
+        ),
+        units = "millions of gallons per day",
+        display_name = stringr::str_glue(
+          "{stringr::str_to_title(wu_cat)} {wu_type}"
+        ),
+        display_subtitle_salinity = case_when(
+          grepl("ssw", var) ~ "saline",
+          grepl("fsw|fgw|ftot", var) ~ "fresh",
+          TRUE ~ ""
+        ),
+        display_subtitle_location = case_when(
+          grepl("itot", var) ~ "indoor",
+          grepl("otot", var) ~ "outdoor",
+          TRUE ~ ""
+        ),
+        display_subtitle_source = case_when(
+          grepl("sw", var) ~ "surface water",
+          grepl("gw", var) ~ "groundwater",
+          grepl("tot", var) ~ "total",
+          TRUE ~ ""
+        ),
+      )
+  ),
   
-  # Set date for re-fetching data
-  # Change this if you want to repull the data
-  tar_target(p0_sb_fetch_date, "2023-06-23"),
-  
-  # Make sure that the user can authenticate to ScienceBase for later targets that push
-  # or pull. Targets that need to push/pull from ScienceBase will use this as input.
-  tar_target(p0_sb_credentials_exist, has_sb_credentials())
-  
+  # Visual parameters
+  tar_target(p0_conus_proj, "EPSG:5070"),
+  # category palettes
+  tar_target(
+    p0_viz_custom_palettes,
+    list("irr" = list("#E6DED1", "#382D00"),
+         "ps" = list("#EADEDE", "#331A1A"),
+         "te" = list("#D0E7F0", "#121e31"),
+         "dom" = list("#E7E3F2", "#2C1F42"))
+  ),
+  ## visual configuration table
+  tar_target(
+    p0_viz_config_tbl,
+    tibble(
+      var = p0_vars
+    ) |>
+      mutate(
+        pal_scico = FALSE,
+        pal_scico_name = NA,
+        pal_scico_dir = NA,
+        pal_scico_begin = NA,
+        pal_scico_end = NA,
+        pal_custom = case_when(
+          grepl("ps|te|irr|dom", var) ~ TRUE,
+          TRUE ~ NA
+        ),
+        pal_custom_colors = case_when(
+          grepl("ps", var) ~ p0_viz_custom_palettes["ps"],
+          grepl("te", var) ~ p0_viz_custom_palettes["te"],
+          grepl("irr", var) ~ p0_viz_custom_palettes["irr"],
+          grepl("dom", var) ~ p0_viz_custom_palettes["dom"],
+          TRUE ~ NA
+        ),
+        state_border_color = ifelse(grepl("te", var), "grey60", "white"),
+        state_border_linewidth = ifelse(grepl("te", var), 0.25, 0.7),
+        shadow_color = ifelse(grepl("te", var), "grey70", "grey50")
+      )
+  ),
+  tar_target(
+    p0_averaged_wu_map_config_tbl,
+    tibble(
+      plot_width = 16,
+      plot_height = 9,
+      plot_dpi = 300,
+      background_color = "#FFFFFF",
+      primary_font_color = "#000000",
+      plot_font = "Source Sans 3",
+      title_font = paste(plot_font, "Black"),
+      title_font_size = 45,
+      title_font_color = primary_font_color,
+      subtitle_font = paste(plot_font, "ExtraLight"),
+      subtitle_font_color = primary_font_color,
+      units_font = paste(plot_font, "ExtraLight"),
+      units_font_size = 25,
+      units_font_color = primary_font_color,
+      legend_font = paste(plot_font, "ExtraLight"),
+      legend_font_size = 18,
+      legend_font_color = primary_font_color,
+      annotation_font = paste(plot_font, "Black"),
+      annotation_font_size = 12,
+      annotation_font_color = "#757575"
+    )
+  ),
+  tar_target(
+    p0_usgs_logo_png,
+    "3_visualize/in/usgs_logo_black_for_4800_2700.png",
+    format = "file"
+  )
 )

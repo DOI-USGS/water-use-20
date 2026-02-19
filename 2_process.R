@@ -1,5 +1,121 @@
-# source("2_process/src/XXXX.R")
+source("2_process/src/spatial_utils.R")
+source("2_process/src/dom_data_utils.R")
+source("2_process/src/data_utils.R")
 
 p2_targets <- list(
+  ##### Spatial data processing #####
   
+  ###### CONUS states and borders ######
+  tar_target(
+    p2_conus_states_sf,
+    tigris::states(cb = T, resolution = "20m") |>
+      dplyr::filter(STUSPS %in% state.abb[! state.abb %in% c("AK", "HI")]) |>
+      sf::st_transform(crs = p0_conus_proj)
+  ),
+  tar_target(
+    p2_conus_sf,
+    sf::st_union(p2_conus_states_sf)
+  ),
+  tar_target(
+    p2_conus_borders_sf,
+    rmapshaper::ms_innerlines(p2_conus_states_sf)
+  ),
+  
+  ###### HUC12s ######
+  # https://code.usgs.gov/wma/NWC/nmwa-static-maps/-/blob/64ed0c2abb726f6618cd4de96c6dc11fd202b802/src/spatial_utils.R
+  # HUCs
+  # Requires system installation of mapshaper
+  # https://github.com/mbloch/mapshaper
+  tar_target(
+    p2_huc12_conus_simp_shp,
+    {
+      huc12_conus_simp_shp <- "2_process/out/huc12_simp.shp"
+      system(sprintf("mapshaper %s -simplify 3%% -o  %s", 
+                     p1_huc12_conus_shp,
+                     huc12_conus_simp_shp))
+      return(huc12_conus_simp_shp)
+    },
+    format = "file"
+  ),
+  tar_target(
+    p2_huc12_conus_clip_shp,
+    clip_to_bounding_poly(
+      shp_to_clip = p2_huc12_conus_simp_shp, 
+      bounding_poly_sf = p2_conus_sf, 
+      proj = p0_conus_proj, 
+      out_file = "2_process/out/huc12_simp_clip.shp"
+    )
+  ),
+  
+  ##### Water use data processing #####
+  ###### Domestic water use ######
+  tar_target(
+    p2_dom_io_csvs,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(var == p1_raw_dom_vars)
+      munge_dom_wu_data(
+        in_csv = p1_dom_csvs,
+        var = p1_raw_dom_vars,
+        data_config_tbl = data_config_tbl,
+        out_dir = data_config_tbl[["data_file_out_dir"]],
+        out_file = data_config_tbl[["data_file_out_name"]]
+      )
+    },
+    pattern = map(p1_raw_dom_vars, p1_dom_csvs),
+    format = "file"
+  ),
+  tar_target(
+    p2_dom_tot_csv,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(grepl("dom", var) & is.na(data_file_in_name))
+      aggregate_dom_wu_data(
+        in_csvs = p2_dom_io_csvs,
+        out_dir = data_config_tbl[["data_file_out_dir"]],
+        out_file = data_config_tbl[["data_file_out_name"]]
+      )
+    },
+    format = "file"
+  ),
+  
+  ###### Aggregate water use data ######
+  # All wu data csvs
+  tar_target(
+    p2_wu_data_csvs,
+    {
+      # Make sure processing targets have completed
+      p2_dom_io_csvs
+      p2_dom_tot_csv
+      
+      # Track all cleaned files
+      file.path(p0_data_config_tbl[["data_file_out_dir"]], 
+                p0_data_config_tbl[["data_file_out_name"]])
+    },
+    pattern = map(p0_data_config_tbl),
+    format = "file"
+  ),
+  tar_target(
+    p2_averaged_wu,
+    average_wu_data(
+      filepath = p2_wu_data_csvs, 
+      years = p0_focal_years,
+      var = p0_data_config_tbl[["var"]]),
+    pattern = map(p2_wu_data_csvs, p0_data_config_tbl),
+    packages = "tidytable"
+  ),
+  tar_target(
+    p2_averaged_wu_wide,
+    # pivot wider for easier join to spatial data
+    p2_averaged_wu |>
+      pivot_wider(id_cols = HUC, 
+                  names_from = var, 
+                  values_from = mean_value),
+    packages = "tidytable"
+  ),
+  tar_target(
+    p2_averaged_wu_sf,
+    sf::read_sf(p2_huc12_conus_clip_shp) |>
+      dplyr::left_join(p2_averaged_wu_wide)
+  )
 )

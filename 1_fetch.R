@@ -1,22 +1,149 @@
 source("1_fetch/src/sb_fetch_helpers.R")
 source("1_fetch/src/file_utils.R")
+source("1_fetch/src/prep_huc_sf.R")
 
 p1_targets <- list(
-  # Public supply withdrawals
-  tar_target(p1_PS_HUC12_total_csv,
-             {
-               # Depend on this dummy variable to initiate re-download of files
-               p0_sb_fetch_date
-               download_sb_files(sb_id = p0_sbitem_wu_reanalysis,
-                                 sb_files_to_download = 'PS_HUC12_Tot_2000_2020.csv',
-                                 dest_dir = "1_fetch/out",
-                                 sb_secret_exists = p0_sb_credentials_exist)
-             },
-             format = 'file'),
+  ##### Water use data #####
   
-  # HUC 12 spatial data
+  ###### Domestic withdrawals ######
+  # https://www.sciencebase.gov/catalog/item/67128380d34eb6a152fc5ba3
+  # For now, just downloaded "data.zip" into "1_fetch/out/domestic" 
+  tar_target(
+    p1_raw_dom_vars,
+    p0_data_config_tbl |>
+      dplyr::filter(grepl("dom", var) & !(is.na(data_file_in_name))) |> 
+      pull(var)
+  ),
+  tar_target(
+    p1_domestic_data_zip,
+    {
+      sb_filename <- "data.zip"
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(var == p1_raw_dom_vars[[1]])
+      out_dir <- data_config_tbl[["data_file_in_dir"]]
+      out_file <- file.path(out_dir, sb_filename)
+      if (!dir.exists(out_dir)) dir.create(out_dir)
+      sb_initialize_and_download(
+        sb_id = p0_sbitem_wu_domestic,
+        names = sb_filename,
+        destinations = out_file
+      )
+      return(out_file)
+    },
+    format = "file"
+  ),
+  tar_target(
+    p1_dom_csvs,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(var == p1_raw_dom_vars)
+      unzip_files(
+        zip_files = p1_domestic_data_zip, 
+        path_out = data_config_tbl[["data_file_in_dir"]], 
+        unzip_file_pattern = 
+          tools::file_path_sans_ext(data_config_tbl[["data_file_in_name"]]),
+        file_out_pattern = 
+          tools::file_path_sans_ext(data_config_tbl[["data_file_in_name"]]))
+    },
+    pattern = map(p1_raw_dom_vars),
+    format = "file"
+  ),
+  
+  ##### HUC spatial data #####
   # run off VPN - takes ~6-7 minutes to build
-  tar_target(p1_wbd_gdb,
-             download_wbd_national(out_dir = '1_fetch/out'),
-             format = 'file')
+  tar_target(
+    p1_huc_tmp_dirname,
+    "1_fetch/tmp"
+  ),
+  tar_target(
+    p1_huc_zipname,
+    "WBD_National_GDB.zip"
+  ),
+  tar_target(
+    p1_huc12_shp,
+    get_huc_shapefile(
+      sb_id = p0_sbitem_huc12_iwaas, 
+      sb_zip_filename = p1_huc_zipname, 
+      huc_level = 12, 
+      oconus = TRUE,
+      exclude_non_plot_hucs = TRUE,
+      tmp_dir = p1_huc_tmp_dirname,
+      out_dir = p0_fetched_data_dir,
+      out_file = "huc12.shp"),
+    format = "file"
+  ),
+  tar_target(
+    p1_huc12_conus_shp,
+    get_huc_shapefile(
+      sb_id = p0_sbitem_huc12_iwaas, 
+      sb_zip_filename = p1_huc_zipname, 
+      huc_level = 12, 
+      oconus = FALSE,
+      exclude_non_plot_hucs = TRUE,
+      tmp_dir = p1_huc_tmp_dirname,
+      out_dir = p0_fetched_data_dir,
+      out_file = "conus_huc12.shp"),
+    format = "file"
+  ),
+  tar_target(
+    p1_huc8_conus_shp,
+    get_huc_shapefile(
+      sb_id = p0_sbitem_huc12_iwaas, 
+      sb_zip_filename = p1_huc_zipname, 
+      huc_level = 8, 
+      oconus = FALSE,
+      tmp_dir = p1_huc_tmp_dirname,
+      out_dir = p0_fetched_data_dir,
+      out_file = "huc8.shp"),
+    format = "file"
+  ),
+  tar_target(
+    p1_huc6_conus_shp,
+    get_huc_shapefile(
+      sb_id = p0_sbitem_huc12_iwaas, 
+      sb_zip_filename = p1_huc_zipname, 
+      huc_level = 6, 
+      oconus = FALSE,
+      tmp_dir = p1_huc_tmp_dirname,
+      out_dir = p0_fetched_data_dir,
+      out_file = "huc6.shp"),
+    format = "file"
+  ),
+  tar_target(
+    p1_huc4_conus_shp,
+    get_huc_shapefile(
+      sb_id = p0_sbitem_huc12_iwaas, 
+      sb_zip_filename = p1_huc_zipname, 
+      huc_level = 4, 
+      oconus = FALSE,
+      tmp_dir = p1_huc_tmp_dirname,
+      out_dir = p0_fetched_data_dir,
+      out_file = "huc4.shp"),
+    format = "file"
+  ),
+  tar_target(
+    p1_huc2_conus_shp,
+    get_huc_shapefile(
+      sb_id = p0_sbitem_huc12_iwaas, 
+      sb_zip_filename = p1_huc_zipname, 
+      huc_level = 2, 
+      oconus = FALSE,
+      tmp_dir = p1_huc_tmp_dirname,
+      out_dir = p0_fetched_data_dir,
+      out_file = "huc2.shp"),
+    format = "file"
+  ),
+  tar_target(
+    p1_delete_huc_zip,
+    {
+      # Make sure all specified huc files have been extracted
+      p1_huc12_shp
+      p1_huc12_conus_shp
+      p1_huc8_conus_shp
+      p1_huc6_conus_shp
+      p1_huc4_conus_shp
+      p1_huc2_conus_shp
+      unlink(file.path(p0_fetched_data_dir, p1_huc_zipname))
+    }
+  )
 )
