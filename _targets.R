@@ -1,9 +1,22 @@
 library(targets)
 
-tar_option_set(packages = c("retry",
+tar_option_set(packages = c("cli",
                             "sbtools",
-                            "secret",
-                            "utils"))
+                            "archive",
+                            "utils",
+                            "tidyverse",
+                            "sf",
+                            "s2",
+                            "terra",
+                            "tigris",
+                            "rmapshaper",
+                            "cowplot",
+                            "grDevices",
+                            "systemfonts",
+                            "ggfx"))
+
+# Also requires system installation of mapshaper
+# https://github.com/mbloch/mapshaper
 
 # Phase target makefiles
 source("0_config.R")

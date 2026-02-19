@@ -1,0 +1,316 @@
+#' Generate a CONUS map of a given data variable
+#'
+#' @param data_sf the data layer, as a sf object
+#' @param viz_config_tbl configuration table with key parameters for visualizing the
+#' data variable
+#' @param conus_sf conus polygon sf object
+#' @param inner_borders_sf inner state borders sf object
+#'
+#' @return ggplot map of data variable
+#' 
+generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf) {
+
+  # color ramp
+  color_ramp <- grDevices::colorRampPalette(unlist(viz_config_tbl[["pal_custom_colors"]]))
+
+  # visual parameters for mapping
+  shadow_sigma <- 16
+  
+  # Build map
+  data_max <- data_sf |> pull(viz_config_tbl[["var"]]) |> max(na.rm = T) |> ceiling()
+  ggplot() +
+    ggfx::with_shadow(
+      geom_sf(data = conus_sf,
+              fill = "white",
+              color = NA,
+              linewidth = 0),
+      colour = viz_config_tbl[["shadow_color"]],
+      x_offset = 0,
+      y_offset = 0,
+      sigma = shadow_sigma
+    ) +
+    geom_sf(
+      data = data_sf,
+      aes(
+        fill = !!sym(viz_config_tbl[["var"]]),
+        color = !!sym(viz_config_tbl[["var"]]),
+        geometry = geometry
+      )
+    ) +
+    scale_fill_gradient(
+      low = unlist(viz_config_tbl[["pal_custom_colors"]])[1],
+      high = unlist(viz_config_tbl[["pal_custom_colors"]])[2],
+      limits = c(0, data_max),
+      breaks = c(0, data_max),
+      aesthetics = c("fill", "color")
+    ) +
+    geom_sf(data = inner_borders_sf,
+            fill = NA,
+            color = viz_config_tbl[["state_border_color"]],
+            linewidth = viz_config_tbl[["state_border_linewidth"]],
+            lineend = "round") +
+    theme_void() +
+    theme(
+      legend.position = "left",
+      legend.title = element_blank()
+    )
+}
+
+#' Get legend (and avoid returning zeroGrob objects)
+#'
+#' @param plot a ggplot
+#'
+#' @return a grob with "guide-box" component name (i.e., a legend)
+#' 
+get_legend_non0 <- function(plot) {
+  legends <- cowplot::get_plot_component(plot, "guide-box", return_all = T)
+  legends <- legends[["grobs"]]
+  non0_idx <- which(! purrr::map_lgl(legends, ~ inherits(., what = "zeroGrob")))
+  
+  if(length(non0_idx) == 0) {
+    cli::cli_warn(c("!" = "No non-zeroGrob legends. Returning `NULL`."))
+    return(null)
+  }
+  
+  if(length(non0_idx) > 1) {
+    cli::cli_warn(c("!" = "Multiple legends exist. Returning the first one."))
+  }
+  
+  legends[non0_idx][[1]]
+}
+
+# https://yjunechoe.github.io/posts/2021-06-24-setting-up-and-debugging-custom-fonts/
+#' Get all variants of a font
+#'
+#' @param family font family for which to get all variants
+#' @param silent logical - display message with extracted variants or no
+#'
+#' @return Nothing - simply registers font variants with system
+#' 
+font_hoist <- function(family, silent = FALSE) {
+  font_specs <- systemfonts::system_fonts() %>%
+    dplyr::filter(family == .env[["family"]]) %>%
+    dplyr::mutate(family = paste(.data[["family"]], .data[["style"]])) %>%
+    dplyr::select(plain = .data[["path"]], name = .data[["family"]])
+  
+  purrr::pwalk(as.list(font_specs), systemfonts::register_font)
+  
+  if (!silent)  message(paste0("Hoisted ", nrow(font_specs), " variants:\n",
+                               paste(font_specs[["name"]], collapse = "\n")))
+}
+
+#' Create appropriate subtitle
+#' 
+#' @param subtitle_salinity string containing display_subtitle_salinity
+#' @param subtitle_loction string containing display_subtitle_loction
+#' @param subtitle_source string containing display_subtitle_source
+#' 
+#' @return subtitle string for use in build_plot function
+#' 
+create_subtitle <- function(subtitle_salinity, subtitle_loction, subtitle_source) {
+  subtitles <- c(subtitle_salinity, subtitle_loction, subtitle_source)
+  filled_subtitles <- subtitles[subtitles != ""]
+  
+  if (length(filled_subtitles) > 0) {
+    return(paste0(" | ", paste(filled_subtitles, collapse = " ")))
+  } else {
+    return("")
+  }
+}
+
+#' Build static map
+#'
+#' @param data_sf the data layer, as a sf object
+#' @param data_config_tbl configuration table with key parameters for data 
+#' variable
+#' @param viz_config_tbl configuration table with key parameters for visualizing 
+#' the data variable
+#' @param plotting_config_tbl configuration table with key parameters for 
+#' plotting 
+#' @param conus_sf conus polygon sf object
+#' @param inner_borders_sf inner state borders sf object
+#' @param usgs_logo_png file path to USGS logo
+#' @param locator_map_png file path to CONUS locator map
+#' @param outfile_template template to use for naming out file
+#' 
+#' @return file path of final static map image
+#' 
+build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, 
+                       plotting_config_tbl, conus_sf, inner_borders_sf, 
+                       usgs_logo_png, locator_map_png, outfile_template) {
+
+  # Generate ggplot map
+  map <- generate_map(data_sf = data_sf, 
+                      viz_config_tbl = viz_config_tbl,
+                      conus_sf = conus_sf, 
+                      inner_borders_sf = inner_borders_sf)
+  
+  # Define cowplotting params
+  plot_width_cowplot_scalar <- 
+    plotting_config_tbl[["plot_height"]] / plotting_config_tbl[["plot_width"]]
+  margin_cowplot <- 0.04
+  usgs_logo_width <- 0.1
+  buffer_cowplot_vertical <- 0.004
+  buffer_cowplot_horizontal <- buffer_cowplot_vertical * plot_width_cowplot_scalar
+  
+  # For font use approach outlined here: # https://yjunechoe.github.io/posts/2021-06-24-setting-up-and-debugging-custom-fonts/
+  # CHECK IF HAVE FONT IN SYSTEM
+  
+  system_fonts <- systemfonts::system_fonts() |> pull(family)
+  if (!plotting_config_tbl[["plot_font"]] %in% system_fonts) {
+    stop("You must install the Source Sans 3 font to your system. Download all variants of the font from https://fonts.google.com/specimen/Source+Sans+3?query=source+sans")
+  }
+  
+  # get all font styles
+  font_hoist(plotting_config_tbl[["plot_font"]], silent = TRUE)
+  
+  # # If want to check style names
+  # # Grab the newly registered font families
+  # source_sans_3_styles <- systemfonts::registry_fonts() %>%
+  #   filter(str_detect(family, plotting_config_tbl[["plot_font"]]), style == "Regular") %>%
+  #   pull(family)
+  
+  # Build title params
+  shape_title <- systemfonts::shape_string(data_config_tbl[["display_name"]],
+                                           family = plotting_config_tbl[["title_font"]],
+                                           size = plotting_config_tbl[["title_font_size"]], 
+                                           res = plotting_config_tbl[["plot_dpi"]])
+  width_title <- shape_title[["metrics"]][["width"]] - 
+    shape_title[["metrics"]][["left_bearing"]]
+  height_title <- shape_title[["metrics"]][["height"]] - 
+    shape_title[["metrics"]][["top_bearing"]] -
+    shape_title[["metrics"]][["bottom_bearing"]] - 
+    shape_title[["metrics"]][["top_border"]]
+  
+  # pull legend
+  legend <- get_legend_non0(map + theme(
+    legend.text = element_text(color = plotting_config_tbl[["legend_font_color"]], 
+                               size = plotting_config_tbl[["legend_font_size"]],
+                               family = plotting_config_tbl[["legend_font"]])))
+  
+  
+  # Compose final plot
+  
+  # The background canvas for your viz
+  canvas <- grid::rectGrob(
+    x = 0, y = 0, 
+    width = plotting_config_tbl[["plot_width"]], 
+    height = plotting_config_tbl[["plot_height"]],
+    gp = grid::gpar(fill = plotting_config_tbl[["background_color"]], 
+                    alpha = 1, col = plotting_config_tbl[["background_color"]])
+  )
+  
+  # Load in USGS logo (also a black logo available)
+  usgs_logo <- magick::image_read(usgs_logo_png)
+
+  # Load in locator map
+  locator_map <- magick::image_read(locator_map_png)
+  
+  ggdraw(ylim = c(0,1),
+         xlim = c(0,1)) +
+    # a background
+    draw_grob(
+      canvas,
+      x = 0, y = 1,
+      height = plotting_config_tbl[["plot_height"]], 
+      width = plotting_config_tbl[["plot_width"]],
+      hjust = 0, vjust = 1
+    ) +
+    # Title + subtitle
+    draw_text(
+      c(data_config_tbl[["display_name"]], 
+        create_subtitle(
+          data_config_tbl[["display_subtitle_salinity"]],
+          data_config_tbl[["display_subtitle_location"]],
+          data_config_tbl[["display_subtitle_source"]])
+      ),
+      x = width_title/(plotting_config_tbl[["plot_dpi"]]*plotting_config_tbl[["plot_width"]]) + margin_cowplot,
+      y = 1 - margin_cowplot,
+      hjust = c(1, 0),
+      vjust = 1,
+      family = c(plotting_config_tbl[["title_font"]], plotting_config_tbl[["subtitle_font"]]),
+      color = plotting_config_tbl[["title_font_color"]],
+      size = plotting_config_tbl[["title_font_size"]]
+    ) +
+    # Units
+    draw_label(
+      tolower(data_config_tbl[["units"]]),
+      x = margin_cowplot + buffer_cowplot_horizontal,
+      y = 1 - (margin_cowplot * 1.5) - height_title/(plotting_config_tbl[["plot_dpi"]]*plotting_config_tbl[["plot_height"]]),
+      hjust = 0,
+      vjust = 1,
+      fontfamily = plotting_config_tbl[["units_font"]],
+      color = plotting_config_tbl[["units_font_color"]],
+      size = plotting_config_tbl[["units_font_size"]]
+    ) +
+    # the map
+    draw_plot(
+      map + theme(legend.position = "none"),
+      x = margin_cowplot / 1.5,
+      y = margin_cowplot / 2.5,
+      height = 0.85
+    ) +
+    # the legend
+    draw_plot(
+      legend,
+      x = margin_cowplot + buffer_cowplot_horizontal,
+      y = 0.5,
+      width = 0.145,
+      height = 0.1,
+      hjust = 0, vjust = 0.5,
+      halign = 0, valign = 0
+    ) +
+    # Add locator map
+    draw_image(
+      locator_map, 
+      x = 1 - margin_cowplot - usgs_logo_width/2,
+      y = margin_cowplot + usgs_logo_width * 0.76,
+      width = usgs_logo_width * 1.1, 
+      hjust = 0.5, vjust = 0, 
+      halign = 1, valign = 0
+    ) +
+    # Add logo
+    draw_image(
+      usgs_logo, 
+      x = 1 - margin_cowplot,
+      y = margin_cowplot,
+      width = usgs_logo_width, 
+      hjust = 1, vjust = 0, 
+      halign = 0, valign = 0
+    ) +
+    # modeled values statement
+    draw_label(
+      ifelse(
+        data_config_tbl[["map_start_year"]] == data_config_tbl[["map_end_year"]],
+        sprintf(
+          "Modeled monthly values for %s averaged by HUC12", 
+          data_config_tbl[["map_start_year"]])
+        ,
+        sprintf(
+          "Modeled monthly values averaged\nfrom %s to %s by HUC12", 
+          data_config_tbl[["map_start_year"]],
+          data_config_tbl[["map_end_year"]])
+      ),
+      x = margin_cowplot + buffer_cowplot_horizontal,
+      y = margin_cowplot + buffer_cowplot_vertical, # + data_access_text_height + qr_code_height 
+      hjust = 0,
+      vjust = 0,
+      fontfamily = plotting_config_tbl[["annotation_font"]],
+      color = plotting_config_tbl[["annotation_font_color"]],
+      size = plotting_config_tbl[["annotation_font_size"]])
+  
+  # Save the final image
+  ggsave(
+    filename = sprintf(
+      outfile_template, 
+      data_config_tbl[["var"]],
+      ifelse(data_config_tbl[["map_start_year"]] == data_config_tbl[["map_end_year"]],
+             data_config_tbl[["map_start_year"]],
+             stringr::str_glue("{data_config_tbl[['map_start_year']]}_{data_config_tbl[['map_start_year']]}"))
+    ),
+    dev = "png",
+    width = plotting_config_tbl[["plot_width"]], 
+    height = plotting_config_tbl[["plot_height"]], 
+    dpi = plotting_config_tbl[["plot_dpi"]]
+  )
+}

@@ -1,72 +1,219 @@
-###################################################################################################
-# PULLED FROM: 
-# https://code.usgs.gov/wma/proxies/habs/wq-data-prep/-/blob/main/1_fetch/src/sb_fetch_helpers.R 
-###################################################################################################
+# https://code.usgs.gov/wma/NWC/nmwa-static-maps/-/blob/development/R/sb_fetch_helpers.R?ref_type=heads
 
-# Helper functions for finding and downloading SB data
-
-### THIS FUNCTION IS NOT CURRENTLY USED - COULD BE HELP ONCE THERE ARE MORE CHILD ITEMS ###
-#' @title List files on ScienceBase
-#' @description Create list of files that match a certain pattern. These are
-#' the files that were created from `wq-data-download`
-#' @param sb_id character string of the ScienceBase item to inventory
-#' @param sb_secret_exists logical indicating whether or not the user has local
-#' ScienceBase credentials stored for `login_with_local_sb_credentials()` to use.
-#' @param pattern character vector of the filename pattern to match, defaults to
-#' `"data_[0-9]{5}_(dv|uv|qw)"`.
-#' @param exceptions vector of filenames or patterns that we do not want to include
-#' @return A vector of filenames
-inventory_sb_files <- function(sb_id, sb_secret_exists, pattern = "data_[0-9]{5}_(dv|uv|qw)",
-                               exceptions = NULL) {
+#' Initialize ScienceBase session and download files (large zipped files only)
+#'
+#' @param sb_id chr; ScienceBase ID
+#' @param unzip_file_to_check chr; names of unzipped child targets to check against
+#' @param names chr; names of files to download from ScienceBase
+#' @param destinations  chr; write path location for downloaded files
+#' @param renviron_file chr; path to .Renviron file where credentials are cached
+#' @param ... additional arguments passed to `sbtools::item_file_download()`
+#'
+#' @return chr; path to downloaded files
+#' 
+sb_initialize_and_download_zipped <- function(sb_id, 
+                                              unzip_file_to_check, 
+                                              names, 
+                                              destination_zip,
+                                              download_dir,
+                                              renviron_file = ".Renviron", ...) {
+  # Initialize ScienceBase session
+  sb_login_cached(renviron_file = renviron_file)
   
-  # Login to SB first first. Need to do this for each task that calls
-  stopifnot(sb_secret_exists)
-  login_with_local_sb_credentials()
+  # Does destination file already exist?
+  does_file_exist <- file.exists(unzip_file_to_check)
   
-  # List all the files associated with `sb_id`
-  sb_files <- sbtools::item_list_files(sb_id)[["fname"]]
-  
-  # Find just the files that match the pattern passed in
-  sb_files_service <- sb_files[grepl(pattern, sb_files)]
-  
-  # Remove any that were noted in `exceptions`
-  if(!is.null(exceptions)) {
-    sb_files_keep <- sb_files_service[!grepl(paste(exceptions, collapse="|"), sb_files_service)]
+  # If the destination file does exist, check dates before downloading
+  if(does_file_exist){
+    
+    item_metadata <- sbtools::item_get(sb_id)$files
+    
+    file_index <- purrr::map(item_metadata, `[`, "name") |>
+      unlist(use.names = FALSE) |>
+      purrr::map_lgl(~ .x == names) |>
+      which()
+    
+    file_metadata <- item_metadata[[file_index]]
+    
+    # If no hash is available check dates:
+    # Get upload date from SB
+    ul_time <- file_metadata$dateUploaded |>
+      as.POSIXct(format = "%Y-%m-%dT%T", tz = "UTC")
+    
+    # Get download date
+    dl_time <- file.info(unzip_file_to_check)$mtime |>
+      `attr<-`("tzone", "UTC")
+    
+    download_needed <- ul_time > dl_time
+    
+    if(download_needed){
+      # Download SB files
+      sbtools::item_file_download(
+        sb_id = sb_id,
+        names = names,
+        destinations = destination_zip,
+        overwrite_file = TRUE,
+        ...
+      )
+      
+      unzip(zipfile = destination_zip, 
+            overwrite = FALSE,
+            exdir = download_dir)
+      
+      file.remove(destination_zip)
+    }
   } else {
-    sb_files_keep <- sb_files_service
+    # file doesn't yet exist, so download
+    sbtools::item_file_download(
+      sb_id = sb_id,
+      names = names,
+      destinations = destination_zip,
+      ...
+    )
+    
+    unzip(zipfile = destination_zip, 
+          overwrite = FALSE,
+          exdir = download_dir)
+    
+    file.remove(destination_zip)
   }
   
-  return(sb_files_keep)
+  return(unzip_file_to_check)
+  
 }
 
-#' @title Download files from ScienceBase
-#' @description Download specific ScienceBase files from one ScienceBase item to a local
-#' directory. Set up to retry at least 3 times if there is an error to handle network flakiness.
-#' @param sb_id character string of the ScienceBase item to inventory
-#' @param sb_files_to_download character vector of the filenames on ScienceBase. Designed to work
-#' with output from `inventory_sb_pcode_files()`.
-#' @param dest_dir character string of the local directory (which should exist already) to
-#' download the ScienceBase files to.
-#' @param sb_secret_exists logical indicating whether or not the user has local
-#' ScienceBase credentials stored for `login_with_local_sb_credentials()` to use.
-download_sb_files <- function(sb_id, sb_files_to_download, dest_dir, sb_secret_exists) {
+
+#' Initialize ScienceBase session and download files (large zipped files only)
+#'
+#' @param sb_id chr; ScienceBase ID
+#' @param unzip_file_to_check chr; names of unzipped child targets to check against
+#' @param names chr; names of files to download from ScienceBase
+#' @param destinations  chr; write path location for downloaded files
+#' @param renviron_file chr; path to .Renviron file where credentials are cached
+#' @param ... additional arguments passed to `sbtools::item_file_download()`
+#'
+#' @return chr; path to downloaded files
+#' 
+sb_initialize_and_download <- function(sb_id, 
+                                       names, 
+                                       destinations, 
+                                       renviron_file = ".Renviron", ...) {
   
-  # Login to SB first first. Need to do this for each task that calls
-  stopifnot(sb_secret_exists)
-  login_with_local_sb_credentials()
+  # Initialize ScienceBase session
+  sb_login_cached(renviron_file = renviron_file)
   
-  # Download the files and save in the local directory
-  files_local_name <- file.path(dest_dir, sb_files_to_download)
-  files_out <- retry(
+  # Does destination file already exist?
+  does_file_exist <- file.exists(destinations)
+  
+  if(does_file_exist){
+    
+    item_metadata <- sbtools::item_get(sb_id)$files
+    
+    file_index <- purrr::map(item_metadata, `[`, "name") |>
+      unlist(use.names = FALSE) |>
+      purrr::map_lgl(~ .x == names) |>
+      which()
+    
+    file_metadata <- item_metadata[[file_index]]
+    
+    # If no hash is available check dates:
+    # Get upload date from SB
+    ul_time <- file_metadata$dateUploaded |>
+      as.POSIXct(format = "%Y-%m-%dT%T", tz = "UTC")
+    
+    # Get download date
+    dl_time <- file.info(destinations)$mtime |>
+      `attr<-`("tzone", "UTC")
+    
+    download_needed <- ul_time > dl_time
+    
+    if(download_needed){
+      # Download SB files
+      sbtools::item_file_download(
+        sb_id = sb_id,
+        names = names,
+        destinations = destinations,
+        overwrite_file = TRUE,
+        ...
+      )
+      
+    }
+  } else {
+    # file doesn't yet exist, so download
     sbtools::item_file_download(
-      sb_id,
-      names = sb_files_to_download,
-      destinations = files_local_name,
-      overwrite_file = TRUE),
-    when = "Error:",
-    max_tries = 3)
+      sb_id = sb_id,
+      names = names,
+      destinations = destinations,
+      ...
+    )
+  }
   
-  # `item_file_download()` returns the local filepaths
-  # so pass these on to the user
-  return(files_out)
+  return(destinations)
+  
+}
+
+
+#' Login to ScienceBase using cached credentials
+#'
+#' @param renviron_file chr; path to .Renviron file
+#'
+#' @return `TRUE` if logged in. Error if not.
+#' 
+sb_login_cached <- function(renviron_file) {
+  
+  # If logged in, return TRUE and skip the rest
+  if(sbtools::is_logged_in()) {
+    return(TRUE)
+  }
+  
+  # Try a token refresh
+  tryCatch(
+    sbtools:::token_refresh(),
+    warning = function(x) {},
+    error = function(x) FALSE
+  )
+  
+  if(sbtools::is_logged_in()) {
+    return(TRUE)
+  }
+  
+  # If .Renviron file does not exist, re-initialize
+  if(!file.exists(renviron_file)) {
+    cli::cli_abort(c(
+      "Could not find the specified file: {.file {renviron_file}}.",
+      "i" = "Follow the instructions in {.file README.md} to initalize and cache ScienceBase login credentials."
+    ))
+  }
+  
+  # Read .Renviron file
+  existing <- readLines(renviron_file)
+  sb_token_idx <- which(stringr::str_detect(existing, "^sb_token="))
+  sb_username_idx <- which(stringr::str_detect(existing, "^sb_username="))
+  
+  # If SB credentials not found, throw error
+  if(any(length(sb_token_idx) == 0, length(sb_username_idx) == 0)) {
+    cli::cli_abort(c(
+      "Could not find the username or token in the specified file: {.file {renviron_file}}.",
+      "i" = "Follow the instructions in {.file README.md} to re-initalize and cache ScienceBase login credentials."
+    ))
+  }
+  
+  # Get ScienceBase credentials
+  sb_token <- stringr::str_remove(existing[sb_token_idx], "^sb_token=")
+  sb_username <- stringr::str_remove(existing[sb_username_idx], "^sb_username=")
+  
+  # Initialize ScienceBase session with cached credentials
+  sbtools::initialize_sciencebase_session(
+    username = sb_username,
+    token_text = sb_token
+  )
+  
+  if(sbtools::is_logged_in()) {
+    return(TRUE)
+  } else {
+    cli::cli_abort(c(
+      "Could not login to ScienceBase using cached credentials.",
+      "i" = "Follow the instructions in {.file README.md} to re-initalize and cache ScienceBase login credentials."
+    ))
+  }
 }
