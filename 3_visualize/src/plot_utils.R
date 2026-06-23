@@ -175,12 +175,20 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl,
                                            family = plotting_config_tbl[["title_font"]],
                                            size = plotting_config_tbl[["title_font_size"]], 
                                            res = plotting_config_tbl[["plot_dpi"]])
-  width_title <- shape_title[["metrics"]][["width"]] - 
+  width_title <- shape_title[["metrics"]][["width"]] -
     shape_title[["metrics"]][["left_bearing"]]
-  height_title <- shape_title[["metrics"]][["height"]] - 
-    shape_title[["metrics"]][["top_bearing"]] -
-    shape_title[["metrics"]][["bottom_bearing"]] - 
-    shape_title[["metrics"]][["top_border"]]
+  # Measure title height from a descender-free reference so the units line sits
+  # consistently regardless of glyphs like 'g' in "Irrigation"
+  shape_height_ref <- systemfonts::shape_string(
+    "Withdrawals",
+    family = plotting_config_tbl[["title_font"]],
+    size = plotting_config_tbl[["title_font_size"]],
+    res = plotting_config_tbl[["plot_dpi"]]
+  )
+  height_title <- shape_height_ref[["metrics"]][["height"]] -
+    shape_height_ref[["metrics"]][["top_bearing"]] -
+    shape_height_ref[["metrics"]][["bottom_bearing"]] -
+    shape_height_ref[["metrics"]][["top_border"]]
   
   # pull legend
   legend <- get_legend_non0(map + theme(
