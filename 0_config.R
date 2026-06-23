@@ -9,9 +9,10 @@ p0_targets <- list(
   # Data parameters
   tar_target(
     p0_vars,
-    c("domwditot", "domwdotot", "domwdtot")
-    # c("domwditot", "domwdotot", "domwdtot","tecufgw", "tecufsw", "tecuftot", 
-    #   "tewdfgw", "tewdfsw", "tewdftot", "tewdssw", "pswdgw", "pswdsw", 
+    c("domwditot", "domwdotot", "domwdtot",
+      "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot")
+    # c("domwditot", "domwdotot", "domwdtot","tecufgw", "tecufsw", "tecuftot",
+    #   "tewdfgw", "tewdfsw", "tewdftot", "tewdssw", "pswdgw", "pswdsw",
     #   "pswdtot", "pscutot", "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot")
   ),
   tar_target(
@@ -45,6 +46,12 @@ p0_targets <- list(
           grepl("cu", var) ~ "consumptive use",
           TRUE ~ NA
         ),
+        # NWAA Data Companion model id 
+        data_companion_model = case_when(
+          grepl("irr", var) & grepl("cu", var) ~ "wu-irrigation-cu",
+          grepl("irr", var) & grepl("wd", var) ~ "wu-irrigation-wd",
+          TRUE ~ NA
+        ),
         data_file_in_dir = case_when(
           grepl("ps|te|irr", var) ~ p0_fetched_data_dir, 
           grepl("dom|mi|ls|aq|ind", var) ~ file.path(p0_fetched_data_dir, wu_cat),
@@ -54,6 +61,10 @@ p0_targets <- list(
         data_file_in_name = case_when(
           var == "domwditot" ~ "IWASS_wbd_huc12_indoor.csv",
           var == "domwdotot" ~ "IWASS_wbd_huc12_outdoor.csv",
+          # Companion files are already wide (year_month x HUC12), full record
+          grepl("irr", var) ~ stringr::str_glue(
+            "{var}_{data_companion_model}_CONUS_200001-202012_wide.csv"
+          ),
           TRUE ~ NA
         ),
         data_file_out_dir = case_when(
@@ -63,10 +74,13 @@ p0_targets <- list(
         ),
         data_file_out_name = case_when(
           grepl("dom|mi|ls|aq|ind", var) ~ stringr::str_glue("{var}_wide.csv"),
+          # Companion files need no munging - reuse the downloaded wide file
+          grepl("irr", var) ~ data_file_in_name,
           TRUE ~ NA
         ),
         map_start_year = case_when(
-          grepl("ps|te|irr", var) ~ 2010,
+          grepl("irr", var) ~ 2020,
+          grepl("ps|te", var) ~ 2010,
           grepl("ls", var) ~ 2022,
           grepl("aq", var) ~ 2023,
           TRUE ~ 2020
@@ -105,9 +119,9 @@ p0_targets <- list(
   tar_target(
     p0_viz_custom_palettes,
     list("irr" = list("#E6DED1", "#382D00"),
-         "ps" = list("#EADEDE", "#331A1A"),
+         "ps" = list("#EADEDE", "#452222"),
          "te" = list("#D0E7F0", "#121e31"),
-         "dom" = list("#E7E3F2", "#2C1F42"))
+         "dom" = list("#e8e3f2", "#2c1e42"))
   ),
   ## visual configuration table
   tar_target(

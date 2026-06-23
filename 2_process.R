@@ -84,10 +84,11 @@ p2_targets <- list(
   tar_target(
     p2_wu_data_csvs,
     {
-      # Make sure processing targets have completed
+      # Make sure processing/fetch targets have completed
       p2_dom_io_csvs
       p2_dom_tot_csv
-      
+      p1_irrigation_csvs
+
       # Track all cleaned files
       file.path(p0_data_config_tbl[["data_file_out_dir"]], 
                 p0_data_config_tbl[["data_file_out_name"]])

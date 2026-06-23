@@ -1,4 +1,5 @@
 source("1_fetch/src/sb_fetch_helpers.R")
+source("1_fetch/src/data_companion_helpers.R")
 source("1_fetch/src/file_utils.R")
 source("1_fetch/src/prep_huc_sf.R")
 
@@ -48,7 +49,32 @@ p1_targets <- list(
     pattern = map(p1_raw_dom_vars),
     format = "file"
   ),
-  
+
+  ###### Irrigation withdrawals & consumptive use ######
+  # Downloaded from the NWAA Data Companion (https://water.usgs.gov/nwaa-data/).
+  # Files arrive already wide (year_month x HUC12), so no munging is needed.
+  tar_target(
+    p1_raw_irr_vars,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "irrigation") |>
+      pull(var)
+  ),
+  tar_target(
+    p1_irrigation_csvs,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(var == p1_raw_irr_vars)
+      download_data_companion_file(
+        model = data_config_tbl[["data_companion_model"]],
+        var = p1_raw_irr_vars,
+        file_name = data_config_tbl[["data_file_in_name"]],
+        out_dir = data_config_tbl[["data_file_in_dir"]]
+      )
+    },
+    pattern = map(p1_raw_irr_vars),
+    format = "file"
+  ),
+
   ##### HUC spatial data #####
   # run off VPN - takes ~6-7 minutes to build
   tar_target(
