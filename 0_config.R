@@ -37,7 +37,7 @@ p0_targets <- list(
         wu_cat = case_when(
           grepl("ps", var) ~ "public supply",
           grepl("te", var) ~ "thermoelectric",
-          grepl("irr", var) ~ "irrigation",
+          grepl("irr", var) ~ "crop irrigation",
           grepl("dom", var) ~ "domestic",
           TRUE ~ NA
         ),
@@ -92,7 +92,7 @@ p0_targets <- list(
         ),
         units = "millions of gallons per day",
         display_name = stringr::str_glue(
-          "{stringr::str_to_title(wu_cat)} {wu_type}"
+          "{stringr::str_to_sentence(wu_cat)} {wu_type}"
         ),
         display_subtitle_salinity = case_when(
           grepl("ssw", var) ~ "saline",

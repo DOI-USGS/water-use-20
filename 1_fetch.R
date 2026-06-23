@@ -56,7 +56,7 @@ p1_targets <- list(
   tar_target(
     p1_raw_irr_vars,
     p0_data_config_tbl |>
-      dplyr::filter(wu_cat == "irrigation") |>
+      dplyr::filter(wu_cat == "crop irrigation") |>
       pull(var)
   ),
   tar_target(
