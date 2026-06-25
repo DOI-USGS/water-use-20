@@ -51,25 +51,51 @@ p1_targets <- list(
   ),
 
   ###### Irrigation withdrawals & consumptive use ######
-  # Downloaded from the NWAA Data Companion (https://water.usgs.gov/nwaa-data/).
-  # Files arrive already wide (year_month x HUC12), so no munging is needed.
+  # Pulled from the NWAA Data Companion web services via dataRetrieval and
+  # reshaped to wide (year_month x HUC12) to match the processing targets.
+  tar_target(
+    p1_raw_irr_models,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "crop irrigation") |>
+      pull(data_companion_model) |>
+      unique()
+  ),
   tar_target(
     p1_raw_irr_vars,
     p0_data_config_tbl |>
       dplyr::filter(wu_cat == "crop irrigation") |>
       pull(var)
   ),
+  # Sweep each model once (all its variables in one set of calls) -> tidy long.
+  # Branches are row-bound into one long table keyed by `variable`.
+  tar_target(
+    p1_irrigation_long,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        filter(data_companion_model == p1_raw_irr_models)
+      fetch_wateruse_long(
+        model = p1_raw_irr_models,
+        vars = data_config_tbl[["var"]],
+        startdate = paste0(unique(data_config_tbl[["map_start_year"]]), "-01"),
+        enddate = paste0(unique(data_config_tbl[["map_end_year"]]), "-12"),
+        time_col = p0_wu_time_col,
+        conus_huc2 = p0_conus_huc2
+      )
+    },
+    pattern = map(p1_raw_irr_models)
+  ),
+  # One wide csv per variable (cheap pivot of the already-fetched data)
   tar_target(
     p1_irrigation_csvs,
     {
       data_config_tbl <- p0_data_config_tbl |>
-        dplyr::filter(var == p1_raw_irr_vars)
-      download_data_companion_file(
-        model = data_config_tbl[["data_companion_model"]],
-        var = p1_raw_irr_vars,
-        file_name = data_config_tbl[["data_file_in_name"]],
-        out_dir = data_config_tbl[["data_file_in_dir"]]
-      )
+        filter(var == p1_raw_irr_vars)
+      p1_irrigation_long |>
+        filter(variable == p1_raw_irr_vars) |>
+        write_wateruse_wide(
+          out_dir = data_config_tbl[["data_file_in_dir"]],
+          out_file = data_config_tbl[["data_file_in_name"]]
+        )
     },
     pattern = map(p1_raw_irr_vars),
     format = "file"

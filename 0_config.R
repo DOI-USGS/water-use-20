@@ -19,6 +19,16 @@ p0_targets <- list(
     p0_focal_years,
     2020
   ),
+  # CONUS HUC2 regions to query from the NWDC web services (one location/call)
+  tar_target(
+    p0_conus_huc2,
+    sprintf("%02d", 1:18)
+  ),
+  # Monthly time column returned by the NWDC water-use service
+  tar_target(
+    p0_wu_time_col,
+    "year_month"
+  ),
   tar_target(
     p0_fetched_data_dir,
     "1_fetch/out"
@@ -61,9 +71,9 @@ p0_targets <- list(
         data_file_in_name = case_when(
           var == "domwditot" ~ "IWASS_wbd_huc12_indoor.csv",
           var == "domwdotot" ~ "IWASS_wbd_huc12_outdoor.csv",
-          # Companion files are already wide (year_month x HUC12), full record
+          # Fetched from NWDC web services and reshaped to wide year_month x HUC12
           grepl("irr", var) ~ stringr::str_glue(
-            "{var}_{data_companion_model}_CONUS_200001-202012_wide.csv"
+            "{var}_{data_companion_model}_wide.csv"
           ),
           TRUE ~ NA
         ),
