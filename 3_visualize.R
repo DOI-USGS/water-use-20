@@ -34,17 +34,18 @@ p3_targets <- list(
   tar_target(
     p3_averaged_wu_map_pngs,
     build_plot(
-      data_sf = p2_averaged_wu_sf, 
+      data_sf = p2_averaged_wu_sf,
       data_config_tbl = p0_data_config_tbl,
       viz_config_tbl = p0_viz_config_tbl,
+      date_range = p2_wu_date_ranges,
       plotting_config_tbl = p0_averaged_wu_map_config_tbl,
-      conus_sf = p2_conus_sf, 
+      conus_sf = p2_conus_sf,
       inner_borders_sf = p2_conus_borders_sf,
-      usgs_logo_png = p0_usgs_logo_png, 
+      usgs_logo_png = p0_usgs_logo_png,
       locator_map_png = p3_conus_locator_png,
       outfile_template = "3_visualize/out/%s_average_%s.png"
     ),
-    pattern = map(p0_data_config_tbl, p0_viz_config_tbl),
+    pattern = map(p0_data_config_tbl, p0_viz_config_tbl, p2_wu_date_ranges),
     format = "file"
   )
 )
