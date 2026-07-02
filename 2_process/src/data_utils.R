@@ -59,3 +59,54 @@ average_wu_data <- function(filepath, years, var) {
     tidytable::mutate(var = var)
 }
 
+#' Get the month range averaged into a map
+#'
+#' Reads the `year_month` column of a wide-format water use csv, keeps the focal
+#' years, and returns the first and last month actually present.
+#'
+#' @param filepath file path for wide-format water use data
+#' @param years vector of focal years the average covers
+#'
+#' @return tibble with one row: `start_ym` and `end_ym` ("YYYY-MM")
+#'
+wu_date_range <- function(filepath, years) {
+  ym <- tidytable::fread(filepath, header = TRUE, select = "year_month")[["year_month"]]
+  ym <- ym[substr(ym, 1, 4) %in% years]
+  tibble::tibble(start_ym = min(ym), end_ym = max(ym))
+}
+
+#' Munge a ScienceBase monthly water use csv to wide format
+#'
+#' Reshapes a ScienceBase monthly csv (a HUC12 id column plus Jan..Dec monthly
+#' columns) into the wide `year_month` x HUC12 layout the processing targets
+#' expect. Handles the industrial and livestock HUC12b files (the HUC id column
+#' is matched case-insensitively).
+#'
+#' @param in_csv chr; filepath to the monthly csv
+#' @param year num; data year (used to build the `year_month` values)
+#' @param out_dir chr; output directory path
+#' @param out_file chr; output filename for csv
+#'
+#' @return chr; path to the munged wide csv
+#'
+munge_sb_monthly_wu_data <- function(in_csv, year, out_dir, out_file) {
+  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+  out_filepath <- file.path(out_dir, out_file)
+
+  readr::read_csv(in_csv, show_col_types = FALSE) |>
+    dplyr::rename_with(\(nm) "huc12", .cols = dplyr::matches("^huc12$")) |>
+    dplyr::mutate(huc12 = stringr::str_pad(as.character(huc12), 12,
+                                           side = "left", pad = "0")) |>
+    dplyr::select(huc12, dplyr::all_of(month.abb)) |>
+    # a few HUC12s are duplicated in the source; keep one row per HUC12
+    dplyr::distinct(huc12, .keep_all = TRUE) |>
+    tidyr::pivot_longer(cols = -huc12, names_to = "month", values_to = "wd") |>
+    dplyr::mutate(year_month = stringr::str_glue(
+      "{year}-{stringr::str_pad(match(month, month.abb), 2, 'left', '0')}")) |>
+    tidyr::pivot_wider(id_cols = year_month, names_from = huc12,
+                       values_from = wd) |>
+    readr::write_csv(file = out_filepath)
+
+  return(out_filepath)
+}
+
