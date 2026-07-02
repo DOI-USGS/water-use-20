@@ -4,13 +4,16 @@ p0_targets <- list(
   
   # Set ScienceBase item IDs
   tar_target(p0_sbitem_wu_domestic, "67128380d34eb6a152fc5ba3"),
+  tar_target(p0_sbitem_wu_industrial, "6891fd66d4be0267deb7449f"),
+  tar_target(p0_sbitem_wu_livestock, "66e47b09d34e1cc1f894ed22"),
   tar_target(p0_sbitem_huc12_iwaas, "63cb38b2d34e06fef14f40ad"),
 
   # Data parameters
   tar_target(
     p0_vars,
     c("domwditot", "domwdotot", "domwdtot",
-      "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot")
+      "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot",
+      "indwdtot", "lswdtot")
     # c("domwditot", "domwdotot", "domwdtot","tecufgw", "tecufsw", "tecuftot",
     #   "tewdfgw", "tewdfsw", "tewdftot", "tewdssw", "pswdgw", "pswdsw",
     #   "pswdtot", "pscutot", "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot")
@@ -49,6 +52,8 @@ p0_targets <- list(
           grepl("te", var) ~ "thermoelectric",
           grepl("irr", var) ~ "crop irrigation",
           grepl("dom", var) ~ "domestic",
+          grepl("ind", var) ~ "industrial",
+          grepl("ls", var) ~ "livestock",
           TRUE ~ NA
         ),
         wu_type = case_when(
@@ -71,6 +76,8 @@ p0_targets <- list(
         data_file_in_name = case_when(
           var == "domwditot" ~ "IWASS_wbd_huc12_indoor.csv",
           var == "domwdotot" ~ "IWASS_wbd_huc12_outdoor.csv",
+          var == "indwdtot" ~ "in_huc12b_tot_2020_mgd.csv",
+          var == "lswdtot" ~ "li_huc12b_tot_2022_mgd.csv",
           # Fetched from NWDC web services and reshaped to wide year_month x HUC12
           grepl("irr", var) ~ stringr::str_glue(
             "{var}_{data_companion_model}_wide.csv"
@@ -115,9 +122,9 @@ p0_targets <- list(
           TRUE ~ ""
         ),
         display_subtitle_source = case_when(
-          grepl("sw", var) ~ "surface water",
-          grepl("gw", var) ~ "groundwater",
-          grepl("tot", var) ~ "total",
+          grepl("sw$", var) ~ "surface water",
+          grepl("gw$", var) ~ "groundwater",
+          grepl("tot$", var) ~ "total",
           TRUE ~ ""
         ),
       )
@@ -131,7 +138,9 @@ p0_targets <- list(
     list("irr" = list("#E6DED1", "#382D00"),
          "ps" = list("#EADEDE", "#452222"),
          "te" = list("#D0E7F0", "#121e31"),
-         "dom" = list("#e8e3f2", "#2c1e42"))
+         "dom" = list("#e8e3f2", "#2c1e42"),
+         "ind" = list("#d2d5d4", "#212423"),
+         "ls" = list("#e5eadf", "#3f4b30"))
   ),
   ## visual configuration table
   tar_target(
@@ -146,7 +155,7 @@ p0_targets <- list(
         pal_scico_begin = NA,
         pal_scico_end = NA,
         pal_custom = case_when(
-          grepl("ps|te|irr|dom", var) ~ TRUE,
+          grepl("ps|te|irr|dom|ind|ls", var) ~ TRUE,
           TRUE ~ NA
         ),
         pal_custom_colors = case_when(
@@ -154,6 +163,8 @@ p0_targets <- list(
           grepl("te", var) ~ p0_viz_custom_palettes["te"],
           grepl("irr", var) ~ p0_viz_custom_palettes["irr"],
           grepl("dom", var) ~ p0_viz_custom_palettes["dom"],
+          grepl("ind", var) ~ p0_viz_custom_palettes["ind"],
+          grepl("ls", var) ~ p0_viz_custom_palettes["ls"],
           TRUE ~ NA
         ),
         state_border_color = ifelse(grepl("te", var), "grey60", "white"),

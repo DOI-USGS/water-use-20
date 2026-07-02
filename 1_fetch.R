@@ -51,8 +51,7 @@ p1_targets <- list(
   ),
 
   ###### Irrigation withdrawals & consumptive use ######
-  # Pulled from the NWAA Data Companion web services via dataRetrieval and
-  # reshaped to wide (year_month x HUC12) to match the processing targets.
+  # Pulled from the NWAA Data Companion web services via dataRetrieval
   tar_target(
     p1_raw_irr_models,
     p0_data_config_tbl |>
@@ -66,8 +65,6 @@ p1_targets <- list(
       dplyr::filter(wu_cat == "crop irrigation") |>
       pull(var)
   ),
-  # Sweep each model once (all its variables in one set of calls) -> tidy long.
-  # Branches are row-bound into one long table keyed by `variable`.
   tar_target(
     p1_irrigation_long,
     {
@@ -84,7 +81,7 @@ p1_targets <- list(
     },
     pattern = map(p1_raw_irr_models)
   ),
-  # One wide csv per variable (cheap pivot of the already-fetched data)
+  # One wide csv per variable
   tar_target(
     p1_irrigation_csvs,
     {
@@ -98,6 +95,19 @@ p1_targets <- list(
         )
     },
     pattern = map(p1_raw_irr_vars),
+    format = "file"
+  ),
+
+  ###### Industrial & livestock withdrawals ######
+  # HUC12b monthly csvs from ScienceBase; munged to wide in 2_process
+  tar_target(
+    p1_industrial_csv,
+    download_sb_file(p0_sbitem_wu_industrial, p0_data_config_tbl, "indwdtot"),
+    format = "file"
+  ),
+  tar_target(
+    p1_livestock_csv,
+    download_sb_file(p0_sbitem_wu_livestock, p0_data_config_tbl, "lswdtot"),
     format = "file"
   ),
 
