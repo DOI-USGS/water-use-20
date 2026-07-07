@@ -111,6 +111,18 @@ p1_targets <- list(
     format = "file"
   ),
 
+  ###### HUC12 -> IWAAS hydrologic region crosswalk (for summaries) ######
+  tar_target(
+    p1_crosswalk_csv,
+    sb_initialize_and_download(
+      sb_id = p0_sbitem_huc12_crosswalk,
+      names = "HUC12_HydroRegion_crosswalk.csv",
+      destinations = file.path(p0_fetched_data_dir,
+                               "HUC12_HydroRegion_crosswalk.csv")
+    ),
+    format = "file"
+  ),
+
   ##### HUC spatial data #####
   # run off VPN - takes ~6-7 minutes to build
   tar_target(

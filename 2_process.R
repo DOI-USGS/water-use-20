@@ -157,5 +157,25 @@ p2_targets <- list(
     wu_date_range(p2_wu_data_csvs,
                   p0_data_config_tbl[["map_start_year"]]:p0_data_config_tbl[["map_end_year"]]),
     pattern = map(p2_wu_data_csvs, p0_data_config_tbl)
+  ),
+
+  ###### Summary csvs ######
+  # HUC12 -> IWAAS region crosswalk, read once for the summaries
+  tar_target(
+    p2_huc12_crosswalk,
+    readr::read_csv(p1_crosswalk_csv, col_types = readr::cols(HUC12 = "c")) |>
+      select(HUC12, Region, Region_nam, AggRegion, AggRegion_nam)
+  ),
+  # One {var}_by_region.csv per variable
+  tar_target(
+    p2_wu_region_summary_csv,
+    summarize_by_region(
+      averaged = p2_averaged_wu,
+      data_config_tbl = p0_data_config_tbl,
+      crosswalk = p2_huc12_crosswalk,
+      out_dir = p0_processed_wu_data_dir
+    ),
+    pattern = map(p2_averaged_wu, p0_data_config_tbl),
+    format = "file"
   )
 )

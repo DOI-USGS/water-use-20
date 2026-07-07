@@ -6,6 +6,7 @@ p0_targets <- list(
   tar_target(p0_sbitem_wu_domestic, "67128380d34eb6a152fc5ba3"),
   tar_target(p0_sbitem_wu_industrial, "6891fd66d4be0267deb7449f"),
   tar_target(p0_sbitem_wu_livestock, "66e47b09d34e1cc1f894ed22"),
+  tar_target(p0_sbitem_huc12_crosswalk, "66833671d34e57e93663d8a5"),
   tar_target(p0_sbitem_huc12_iwaas, "63cb38b2d34e06fef14f40ad"),
 
   # Data parameters
