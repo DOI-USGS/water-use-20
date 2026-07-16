@@ -194,8 +194,8 @@ p0_targets <- list(
       legend_font_size = 18,
       legend_font_color = primary_font_color,
       annotation_font = paste(plot_font, "Black"),
-      annotation_font_size = 12,
-      annotation_font_color = "#757575"
+      annotation_font_size = 25,
+      annotation_font_color = "#000000"
     )
   ),
   tar_target(

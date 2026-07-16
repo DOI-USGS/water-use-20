@@ -326,7 +326,7 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
     # modeled values statement
     draw_label(
       sprintf(
-        "Modeled monthly values averaged from %s by HUC12",
+        "Modeled monthly values averaged from\n%s by HUC12",
         format_date_range(date_range[["start_ym"]], date_range[["end_ym"]])),
       x = margin_cowplot + buffer_cowplot_horizontal,
       y = margin_cowplot + buffer_cowplot_vertical, # + data_access_text_height + qr_code_height 
