@@ -193,7 +193,7 @@ p0_targets <- list(
       legend_font = paste(plot_font, "ExtraLight"),
       legend_font_size = 18,
       legend_font_color = primary_font_color,
-      annotation_font = paste(plot_font, "Black"),
+      annotation_font = paste(plot_font, "Regular"),
       annotation_font_size = 25,
       annotation_font_color = "#000000"
     )
