@@ -118,6 +118,8 @@ p2_targets <- list(
       p2_dom_io_csvs
       p2_dom_tot_csv
       p1_irrigation_csvs
+      p1_public_supply_csvs
+      p1_thermoelectric_csvs
       p2_industrial_csv
       p2_livestock_csv
 
