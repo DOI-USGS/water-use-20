@@ -306,7 +306,7 @@ p1_targets <- list(
     {
       data_config_tbl <- p0_data_config_tbl |>
         filter(var == p1_raw_ps_vars)
-      p1_thermoelectric_long |>
+      p1_public_supply_long |>
         filter(variable == p1_raw_ps_vars) |>
         write_wateruse_wide(
           out_dir = data_config_tbl[["data_file_in_dir"]],
