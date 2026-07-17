@@ -8,16 +8,24 @@ p0_targets <- list(
   tar_target(p0_sbitem_wu_livestock, "66e47b09d34e1cc1f894ed22"),
   tar_target(p0_sbitem_huc12_crosswalk, "66833671d34e57e93663d8a5"),
   tar_target(p0_sbitem_huc12_iwaas, "63cb38b2d34e06fef14f40ad"),
-
+  
   # Data parameters
   tar_target(
     p0_vars,
-    c("domwditot", "domwdotot", "domwdtot",
+    c(
+      # Domestic
+      "domwditot", "domwdotot", "domwdtot",
+      # Irrigation
       "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot",
-      "indwdtot", "lswdtot")
-    # c("domwditot", "domwdotot", "domwdtot","tecufgw", "tecufsw", "tecuftot",
-    #   "tewdfgw", "tewdfsw", "tewdftot", "tewdssw", "pswdgw", "pswdsw",
-    #   "pswdtot", "pscutot", "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot")
+      # Industrial
+      "indwdtot", 
+      # Livestock
+      "lswdtot",
+      # Thermoelectric
+      "tecufgw", "tecufsw", "tecuftot",
+      "tewdfgw", "tewdfsw", "tewdftot", "tewdssw", 
+      # Public supply
+      "pswdgw", "pswdsw", "pswdtot", "pscutot")
   ),
   tar_target(
     p0_focal_years,
@@ -66,6 +74,9 @@ p0_targets <- list(
         data_companion_model = case_when(
           grepl("irr", var) & grepl("cu", var) ~ "wu-irrigation-cu",
           grepl("irr", var) & grepl("wd", var) ~ "wu-irrigation-wd",
+          grepl("ps", var) & grepl("cu", var) ~ "wu-public-supply-cu",
+          grepl("ps", var) & grepl("wd", var) ~ "wu-public-supply-wd",
+          grepl("te", var) ~ "wu-thermoelectric",
           TRUE ~ NA
         ),
         data_file_in_dir = case_when(
@@ -83,6 +94,12 @@ p0_targets <- list(
           grepl("irr", var) ~ stringr::str_glue(
             "{var}_{data_companion_model}_wide.csv"
           ),
+          grepl("ps", var) ~ stringr::str_glue(
+            "{var}_{data_companion_model}_wide.csv"
+          ),
+          grepl("te", var) ~ stringr::str_glue(
+            "{var}_{data_companion_model}_wide.csv"
+          ),
           TRUE ~ NA
         ),
         data_file_out_dir = case_when(
@@ -94,6 +111,8 @@ p0_targets <- list(
           grepl("dom|mi|ls|aq|ind", var) ~ stringr::str_glue("{var}_wide.csv"),
           # Companion files need no munging - reuse the downloaded wide file
           grepl("irr", var) ~ data_file_in_name,
+          grepl("te", var) ~ data_file_in_name,
+          grepl("ps", var) ~ data_file_in_name,
           TRUE ~ NA
         ),
         map_start_year = case_when(
