@@ -267,6 +267,54 @@ p1_targets <- list(
     },
     pattern = map(p1_raw_te_vars),
     format = "file"
+  ),
+  
+  ###### Public supply withdrawals & consumptive use ######
+  # Pulled from the NWAA Data Companion web services via dataRetrieval
+  tar_target(
+    p1_raw_ps_models,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "public supply") |>
+      pull(data_companion_model) |>
+      unique()
+  ),
+  tar_target(
+    p1_raw_ps_vars,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "public supply") |>
+      pull(var)
+  ),
+  tar_target(
+    p1_public_supply_long,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        filter(data_companion_model == p1_raw_ps_models)
+      fetch_wateruse_long(
+        model = p1_raw_ps_models,
+        vars = data_config_tbl[["var"]],
+        startdate = paste0(unique(data_config_tbl[["map_start_year"]]), "-01"),
+        enddate = paste0(unique(data_config_tbl[["map_end_year"]]), "-12"),
+        time_col = p0_wu_time_col,
+        conus_huc2 = p0_conus_huc2
+      )
+    },
+    pattern = map(p1_raw_ps_models)
+  ),
+  # One wide csv per variable
+  tar_target(
+    p1_public_supply_csvs,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        filter(var == p1_raw_ps_vars)
+      p1_thermoelectric_long |>
+        filter(variable == p1_raw_ps_vars) |>
+        write_wateruse_wide(
+          out_dir = data_config_tbl[["data_file_in_dir"]],
+          out_file = data_config_tbl[["data_file_in_name"]]
+        )
+    },
+    pattern = map(p1_raw_ps_vars),
+    format = "file"
   )
   
 )
