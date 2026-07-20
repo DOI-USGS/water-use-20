@@ -59,3 +59,101 @@ average_wu_data <- function(filepath, years, var) {
     tidytable::mutate(var = var)
 }
 
+#' Get the month range averaged into a map
+#'
+#' Reads the `year_month` column of a wide-format water use csv, keeps the focal
+#' years, and returns the first and last month actually present.
+#'
+#' @param filepath file path for wide-format water use data
+#' @param years vector of focal years the average covers
+#'
+#' @return tibble with one row: `start_ym` and `end_ym` ("YYYY-MM")
+#'
+wu_date_range <- function(filepath, years) {
+  ym <- tidytable::fread(filepath, header = TRUE, select = "year_month")[["year_month"]]
+  ym <- ym[substr(ym, 1, 4) %in% years]
+  tibble::tibble(start_ym = min(ym), end_ym = max(ym))
+}
+
+#' Munge a ScienceBase monthly water use csv to wide format
+#'
+#' Reshape  monthly csv into the wide `year_month` x HUC12 layout the processing targets
+#' expect. Handles the industrial and livestock HUC12b files.
+#'
+#' @param in_csv chr; filepath to the monthly csv
+#' @param year num; data year (used to build the `year_month` values)
+#' @param out_dir chr; output directory path
+#' @param out_file chr; output filename for csv
+#'
+#' @return chr; path to the munged wide csv
+#'
+munge_sb_monthly_wu_data <- function(in_csv, year, out_dir, out_file) {
+  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+  out_filepath <- file.path(out_dir, out_file)
+
+  readr::read_csv(in_csv, show_col_types = FALSE) |>
+    dplyr::rename_with(\(nm) "huc12", .cols = dplyr::matches("^huc12$")) |>
+    dplyr::mutate(huc12 = stringr::str_pad(as.character(huc12), 12,
+                                           side = "left", pad = "0")) |>
+    dplyr::select(huc12, dplyr::all_of(month.abb)) |>
+    # a few HUC12s are duplicated in the source; keep one row per HUC12
+    dplyr::distinct(huc12, .keep_all = TRUE) |>
+    tidyr::pivot_longer(cols = -huc12, names_to = "month", values_to = "wd") |>
+    dplyr::mutate(year_month = stringr::str_glue(
+      "{year}-{stringr::str_pad(match(month, month.abb), 2, 'left', '0')}")) |>
+    tidyr::pivot_wider(id_cols = year_month, names_from = huc12,
+                       values_from = wd) |>
+    readr::write_csv(file = out_filepath)
+
+  return(out_filepath)
+}
+
+#' Summarize a variable's HUC12 water use by IWAAS hydrologic region
+#'
+#' Joins one variable's per-HUC12 averages to the HUC12 -> region crosswalk and
+#' rolls up to region, with regional totals, share of the national total, HUC12
+#' counts, and the within-region distribution.
+#'
+#' @param averaged tibble; one variable's per-HUC12 averages (HUC, mean_value)
+#' @param data_config_tbl tibble; config row for the variable
+#' @param crosswalk tibble; HUC12 -> region crosswalk (HUC12, Region, Region_nam,
+#' AggRegion, AggRegion_nam)
+#' @param out_dir chr; output directory path
+#'
+#' @return chr; path to `{var}_by_region.csv`
+#'
+summarize_by_region <- function(averaged, data_config_tbl, crosswalk, out_dir) {
+  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+  wu_var <- data_config_tbl[["var"]]
+  out_path <- file.path(out_dir, paste0(wu_var, "_by_region.csv"))
+
+  averaged <- as_tibble(averaged)
+  national <- sum(averaged[["mean_value"]], na.rm = TRUE)
+
+  averaged |>
+    left_join(crosswalk, by = c("HUC" = "HUC12")) |>
+    summarise(
+      total_mgd = sum(mean_value, na.rm = TRUE),
+      mean_huc_mgd = mean(mean_value, na.rm = TRUE),
+      median_huc_mgd = median(mean_value, na.rm = TRUE),
+      max_huc_mgd = max(mean_value, na.rm = TRUE),
+      n_huc12 = n(),
+      n_huc12_with_use = sum(mean_value > 0, na.rm = TRUE),
+      .by = c(Region, Region_nam, AggRegion, AggRegion_nam)
+    ) |>
+    mutate(
+      pct_of_national = round(100 * total_mgd / national, 1),
+      across(ends_with("_mgd"), \(x) round(x, 3)),
+      var = wu_var,
+      wu_cat = data_config_tbl[["wu_cat"]],
+      year = data_config_tbl[["map_start_year"]],
+      units = data_config_tbl[["units"]]
+    ) |>
+    relocate(var, wu_cat, year, units, Region, Region_nam,
+             AggRegion, AggRegion_nam, total_mgd, pct_of_national) |>
+    arrange(desc(total_mgd)) |>
+    readr::write_csv(out_path)
+
+  return(out_path)
+}
+

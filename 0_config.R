@@ -4,19 +4,42 @@ p0_targets <- list(
   
   # Set ScienceBase item IDs
   tar_target(p0_sbitem_wu_domestic, "67128380d34eb6a152fc5ba3"),
+  tar_target(p0_sbitem_wu_industrial, "6891fd66d4be0267deb7449f"),
+  tar_target(p0_sbitem_wu_livestock, "66e47b09d34e1cc1f894ed22"),
+  tar_target(p0_sbitem_huc12_crosswalk, "66833671d34e57e93663d8a5"),
   tar_target(p0_sbitem_huc12_iwaas, "63cb38b2d34e06fef14f40ad"),
-
+  
   # Data parameters
   tar_target(
     p0_vars,
-    c("domwditot", "domwdotot", "domwdtot")
-    # c("domwditot", "domwdotot", "domwdtot","tecufgw", "tecufsw", "tecuftot", 
-    #   "tewdfgw", "tewdfsw", "tewdftot", "tewdssw", "pswdgw", "pswdsw", 
-    #   "pswdtot", "pscutot", "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot")
+    c(
+      # Domestic
+      "domwditot", "domwdotot", "domwdtot",
+      # Irrigation
+      "irrwdgw", "irrwdsw", "irrwdtot", "irrcutot",
+      # Industrial
+      "indwdtot", 
+      # Livestock
+      "lswdtot",
+      # Thermoelectric
+      "tecufgw", "tecufsw", "tecuftot",
+      "tewdfgw", "tewdfsw", "tewdftot", "tewdssw", 
+      # Public supply
+      "pswdgw", "pswdsw", "pswdtot", "pscutot")
   ),
   tar_target(
     p0_focal_years,
     2020
+  ),
+  # CONUS HUC2 regions to query from the NWDC web services (one location/call)
+  tar_target(
+    p0_conus_huc2,
+    sprintf("%02d", 1:18)
+  ),
+  # Monthly time column returned by the NWDC water-use service
+  tar_target(
+    p0_wu_time_col,
+    "year_month"
   ),
   tar_target(
     p0_fetched_data_dir,
@@ -36,13 +59,24 @@ p0_targets <- list(
         wu_cat = case_when(
           grepl("ps", var) ~ "public supply",
           grepl("te", var) ~ "thermoelectric",
-          grepl("irr", var) ~ "irrigation",
+          grepl("irr", var) ~ "crop irrigation",
           grepl("dom", var) ~ "domestic",
+          grepl("ind", var) ~ "industrial",
+          grepl("ls", var) ~ "livestock",
           TRUE ~ NA
         ),
         wu_type = case_when(
           grepl("wd", var) ~ "withdrawals",
           grepl("cu", var) ~ "consumptive use",
+          TRUE ~ NA
+        ),
+        # NWAA Data Companion model id 
+        data_companion_model = case_when(
+          grepl("irr", var) & grepl("cu", var) ~ "wu-irrigation-cu",
+          grepl("irr", var) & grepl("wd", var) ~ "wu-irrigation-wd",
+          grepl("ps", var) & grepl("cu", var) ~ "wu-public-supply-cu",
+          grepl("ps", var) & grepl("wd", var) ~ "wu-public-supply-wd",
+          grepl("te", var) ~ "wu-thermoelectric",
           TRUE ~ NA
         ),
         data_file_in_dir = case_when(
@@ -54,6 +88,18 @@ p0_targets <- list(
         data_file_in_name = case_when(
           var == "domwditot" ~ "IWASS_wbd_huc12_indoor.csv",
           var == "domwdotot" ~ "IWASS_wbd_huc12_outdoor.csv",
+          var == "indwdtot" ~ "in_huc12b_tot_2020_mgd.csv",
+          var == "lswdtot" ~ "li_huc12b_tot_2022_mgd.csv",
+          # Fetched from NWDC web services and reshaped to wide year_month x HUC12
+          grepl("irr", var) ~ stringr::str_glue(
+            "{var}_{data_companion_model}_wide.csv"
+          ),
+          grepl("ps", var) ~ stringr::str_glue(
+            "{var}_{data_companion_model}_wide.csv"
+          ),
+          grepl("te", var) ~ stringr::str_glue(
+            "{var}_{data_companion_model}_wide.csv"
+          ),
           TRUE ~ NA
         ),
         data_file_out_dir = case_when(
@@ -63,10 +109,15 @@ p0_targets <- list(
         ),
         data_file_out_name = case_when(
           grepl("dom|mi|ls|aq|ind", var) ~ stringr::str_glue("{var}_wide.csv"),
+          # Companion files need no munging - reuse the downloaded wide file
+          grepl("irr", var) ~ data_file_in_name,
+          grepl("te", var) ~ data_file_in_name,
+          grepl("ps", var) ~ data_file_in_name,
           TRUE ~ NA
         ),
         map_start_year = case_when(
-          grepl("ps|te|irr", var) ~ 2010,
+          grepl("irr", var) ~ 2020,
+          grepl("ps|te", var) ~ 2010,
           grepl("ls", var) ~ 2022,
           grepl("aq", var) ~ 2023,
           TRUE ~ 2020
@@ -78,7 +129,7 @@ p0_targets <- list(
         ),
         units = "millions of gallons per day",
         display_name = stringr::str_glue(
-          "{stringr::str_to_title(wu_cat)} {wu_type}"
+          "{stringr::str_to_sentence(wu_cat)} {wu_type}"
         ),
         display_subtitle_salinity = case_when(
           grepl("ssw", var) ~ "saline",
@@ -91,9 +142,9 @@ p0_targets <- list(
           TRUE ~ ""
         ),
         display_subtitle_source = case_when(
-          grepl("sw", var) ~ "surface water",
-          grepl("gw", var) ~ "groundwater",
-          grepl("tot", var) ~ "total",
+          grepl("sw$", var) ~ "surface water",
+          grepl("gw$", var) ~ "groundwater",
+          grepl("tot$", var) ~ "total",
           TRUE ~ ""
         ),
       )
@@ -105,9 +156,11 @@ p0_targets <- list(
   tar_target(
     p0_viz_custom_palettes,
     list("irr" = list("#E6DED1", "#382D00"),
-         "ps" = list("#EADEDE", "#331A1A"),
+         "ps" = list("#EADEDE", "#452222"),
          "te" = list("#D0E7F0", "#121e31"),
-         "dom" = list("#E7E3F2", "#2C1F42"))
+         "dom" = list("#e8e3f2", "#2c1e42"),
+         "ind" = list("#d2d5d4", "#212423"),
+         "ls" = list("#e5eadf", "#3f4b30"))
   ),
   ## visual configuration table
   tar_target(
@@ -122,7 +175,7 @@ p0_targets <- list(
         pal_scico_begin = NA,
         pal_scico_end = NA,
         pal_custom = case_when(
-          grepl("ps|te|irr|dom", var) ~ TRUE,
+          grepl("ps|te|irr|dom|ind|ls", var) ~ TRUE,
           TRUE ~ NA
         ),
         pal_custom_colors = case_when(
@@ -130,6 +183,8 @@ p0_targets <- list(
           grepl("te", var) ~ p0_viz_custom_palettes["te"],
           grepl("irr", var) ~ p0_viz_custom_palettes["irr"],
           grepl("dom", var) ~ p0_viz_custom_palettes["dom"],
+          grepl("ind", var) ~ p0_viz_custom_palettes["ind"],
+          grepl("ls", var) ~ p0_viz_custom_palettes["ls"],
           TRUE ~ NA
         ),
         state_border_color = ifelse(grepl("te", var), "grey60", "white"),
@@ -157,9 +212,9 @@ p0_targets <- list(
       legend_font = paste(plot_font, "ExtraLight"),
       legend_font_size = 18,
       legend_font_color = primary_font_color,
-      annotation_font = paste(plot_font, "Black"),
-      annotation_font_size = 12,
-      annotation_font_color = "#757575"
+      annotation_font = paste(plot_font, "Regular"),
+      annotation_font_size = 25,
+      annotation_font_color = "#000000"
     )
   ),
   tar_target(

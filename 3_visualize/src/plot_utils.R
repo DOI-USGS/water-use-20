@@ -1,4 +1,20 @@
+#' Build ">x to y" labels for categorical bins
+#'
+#' @param breaks numeric; interior break points
+#'
+#' @return chr; class labels from lowest to highest
+#'
+bin_labels <- function(breaks) {
+  b <- vapply(breaks, \(z) format(z, scientific = FALSE, trim = TRUE), character(1))
+  n <- length(breaks)
+  c(paste0("≤", b[1]),
+    paste0(">", b[-n], " to ", b[-1]),
+    paste0(">", b[n]))
+}
+
 #' Generate a CONUS map of a given data variable
+#'
+#' Uses a shared categorical log scale (fixed breaks) across all maps.
 #'
 #' @param data_sf the data layer, as a sf object
 #' @param viz_config_tbl configuration table with key parameters for visualizing the
@@ -7,53 +23,55 @@
 #' @param inner_borders_sf inner state borders sf object
 #'
 #' @return ggplot map of data variable
-#' 
+#'
 generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf) {
 
-  # color ramp
-  color_ramp <- grDevices::colorRampPalette(unlist(viz_config_tbl[["pal_custom_colors"]]))
-
-  # visual parameters for mapping
+  var <- viz_config_tbl[["var"]]
+  pal <- unlist(viz_config_tbl[["pal_custom_colors"]])
   shadow_sigma <- 16
-  
-  # Build map
-  data_max <- data_sf |> pull(viz_config_tbl[["var"]]) |> max(na.rm = T) |> ceiling()
+
+  # Shared categorical log breaks for every map
+  breaks <- c(0.001, 0.01, 0.1, 10)
+  labels <- bin_labels(breaks)
+  colors <- grDevices::colorRampPalette(pal)(length(labels))
+  data_sf <- data_sf |>
+    mutate(bin = cut(.data[[var]], c(-Inf, breaks, Inf), labels = labels))
+
+  # geom_sf omits legend keys for classes with no features; add an empty-geometry
+  # row per missing class so every class shows (with its color) in the legend
+  missing <- setdiff(labels, as.character(data_sf[["bin"]]))
+  if (length(missing) > 0) {
+    dummy <- data_sf[rep(1, length(missing)), ]
+    dummy[["bin"]] <- factor(missing, levels = labels)
+    sf::st_geometry(dummy) <- sf::st_sfc(
+      rep(list(sf::st_multipolygon()), length(missing)),
+      crs = sf::st_crs(data_sf))
+    data_sf <- rbind(data_sf, dummy)
+  }
+
   ggplot() +
     ggfx::with_shadow(
-      geom_sf(data = conus_sf,
-              fill = "white",
-              color = NA,
-              linewidth = 0),
+      geom_sf(data = conus_sf, fill = "white", color = NA, linewidth = 0),
       colour = viz_config_tbl[["shadow_color"]],
-      x_offset = 0,
-      y_offset = 0,
-      sigma = shadow_sigma
+      x_offset = 0, y_offset = 0, sigma = shadow_sigma
     ) +
-    geom_sf(
-      data = data_sf,
-      aes(
-        fill = !!sym(viz_config_tbl[["var"]]),
-        color = !!sym(viz_config_tbl[["var"]]),
-        geometry = geometry
+    geom_sf(data = data_sf, aes(fill = bin, color = bin, geometry = geometry)) +
+    scale_fill_manual(
+      values = setNames(colors, labels),
+      aesthetics = c("fill", "color"),
+      drop = FALSE, na.value = "white", na.translate = FALSE,
+      guide = guide_legend(
+        reverse = TRUE,
+        override.aes = list(color = "grey60", linewidth = 0.2)
       )
     ) +
-    scale_fill_gradient(
-      low = unlist(viz_config_tbl[["pal_custom_colors"]])[1],
-      high = unlist(viz_config_tbl[["pal_custom_colors"]])[2],
-      limits = c(0, data_max),
-      breaks = c(0, data_max),
-      aesthetics = c("fill", "color")
-    ) +
-    geom_sf(data = inner_borders_sf,
-            fill = NA,
+    geom_sf(data = inner_borders_sf, fill = NA,
             color = viz_config_tbl[["state_border_color"]],
             linewidth = viz_config_tbl[["state_border_linewidth"]],
             lineend = "round") +
     theme_void() +
-    theme(
-      legend.position = "left",
-      legend.title = element_blank()
-    )
+    theme(legend.position = "left", legend.title = element_blank(),
+          legend.key.spacing.y = grid::unit(8, "pt"))
 }
 
 #' Get legend (and avoid returning zeroGrob objects)
@@ -118,6 +136,25 @@ create_subtitle <- function(subtitle_salinity, subtitle_loction, subtitle_source
   }
 }
 
+#' Format the averaged month range for the map annotation
+#'
+#' Uses abbreviated months and shows the year once when the start and end share
+#' the same year.
+#'
+#' @param start_ym,end_ym chr; "YYYY-MM" bounds of the averaged record
+#'
+#' @return chr; e.g. "Jan to Dec 2020" or "Jan 2010 to Dec 2020"
+#'
+format_date_range <- function(start_ym, end_ym) {
+  s <- as.Date(paste0(start_ym, "-01"))
+  e <- as.Date(paste0(end_ym, "-01"))
+  if (format(s, "%Y") == format(e, "%Y")) {
+    sprintf("%s to %s %s", format(s, "%b"), format(e, "%b"), format(e, "%Y"))
+  } else {
+    sprintf("%s to %s", format(s, "%b %Y"), format(e, "%b %Y"))
+  }
+}
+
 #' Build static map
 #'
 #' @param data_sf the data layer, as a sf object
@@ -135,8 +172,8 @@ create_subtitle <- function(subtitle_salinity, subtitle_loction, subtitle_source
 #' 
 #' @return file path of final static map image
 #' 
-build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, 
-                       plotting_config_tbl, conus_sf, inner_borders_sf, 
+build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
+                       plotting_config_tbl, conus_sf, inner_borders_sf,
                        usgs_logo_png, locator_map_png, outfile_template) {
 
   # Generate ggplot map
@@ -175,12 +212,20 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl,
                                            family = plotting_config_tbl[["title_font"]],
                                            size = plotting_config_tbl[["title_font_size"]], 
                                            res = plotting_config_tbl[["plot_dpi"]])
-  width_title <- shape_title[["metrics"]][["width"]] - 
+  width_title <- shape_title[["metrics"]][["width"]] -
     shape_title[["metrics"]][["left_bearing"]]
-  height_title <- shape_title[["metrics"]][["height"]] - 
-    shape_title[["metrics"]][["top_bearing"]] -
-    shape_title[["metrics"]][["bottom_bearing"]] - 
-    shape_title[["metrics"]][["top_border"]]
+  # Measure title height from a descender-free reference so the units line sits
+  # consistently regardless of glyphs like 'g' in "Irrigation"
+  shape_height_ref <- systemfonts::shape_string(
+    "Withdrawals",
+    family = plotting_config_tbl[["title_font"]],
+    size = plotting_config_tbl[["title_font_size"]],
+    res = plotting_config_tbl[["plot_dpi"]]
+  )
+  height_title <- shape_height_ref[["metrics"]][["height"]] -
+    shape_height_ref[["metrics"]][["top_bearing"]] -
+    shape_height_ref[["metrics"]][["bottom_bearing"]] -
+    shape_height_ref[["metrics"]][["top_border"]]
   
   # pull legend
   legend <- get_legend_non0(map + theme(
@@ -280,17 +325,9 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl,
     ) +
     # modeled values statement
     draw_label(
-      ifelse(
-        data_config_tbl[["map_start_year"]] == data_config_tbl[["map_end_year"]],
-        sprintf(
-          "Modeled monthly values for %s averaged by HUC12", 
-          data_config_tbl[["map_start_year"]])
-        ,
-        sprintf(
-          "Modeled monthly values averaged\nfrom %s to %s by HUC12", 
-          data_config_tbl[["map_start_year"]],
-          data_config_tbl[["map_end_year"]])
-      ),
+      sprintf(
+        "Modeled monthly values averaged from\n%s by HUC12",
+        format_date_range(date_range[["start_ym"]], date_range[["end_ym"]])),
       x = margin_cowplot + buffer_cowplot_horizontal,
       y = margin_cowplot + buffer_cowplot_vertical, # + data_access_text_height + qr_code_height 
       hjust = 0,

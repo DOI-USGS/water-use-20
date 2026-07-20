@@ -78,16 +78,51 @@ p2_targets <- list(
     },
     format = "file"
   ),
-  
+
+  ###### Industrial & livestock water use ######
+  tar_target(
+    p2_industrial_csv,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(var == "indwdtot")
+      munge_sb_monthly_wu_data(
+        in_csv = p1_industrial_csv,
+        year = data_config_tbl[["map_start_year"]],
+        out_dir = data_config_tbl[["data_file_out_dir"]],
+        out_file = data_config_tbl[["data_file_out_name"]]
+      )
+    },
+    format = "file"
+  ),
+  tar_target(
+    p2_livestock_csv,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(var == "lswdtot")
+      munge_sb_monthly_wu_data(
+        in_csv = p1_livestock_csv,
+        year = data_config_tbl[["map_start_year"]],
+        out_dir = data_config_tbl[["data_file_out_dir"]],
+        out_file = data_config_tbl[["data_file_out_name"]]
+      )
+    },
+    format = "file"
+  ),
+
   ###### Aggregate water use data ######
   # All wu data csvs
   tar_target(
     p2_wu_data_csvs,
     {
-      # Make sure processing targets have completed
+      # Make sure processing/fetch targets have completed
       p2_dom_io_csvs
       p2_dom_tot_csv
-      
+      p1_irrigation_csvs
+      p1_public_supply_csvs
+      p1_thermoelectric_csvs
+      p2_industrial_csv
+      p2_livestock_csv
+
       # Track all cleaned files
       file.path(p0_data_config_tbl[["data_file_out_dir"]], 
                 p0_data_config_tbl[["data_file_out_name"]])
@@ -98,8 +133,8 @@ p2_targets <- list(
   tar_target(
     p2_averaged_wu,
     average_wu_data(
-      filepath = p2_wu_data_csvs, 
-      years = p0_focal_years,
+      filepath = p2_wu_data_csvs,
+      years = p0_data_config_tbl[["map_start_year"]]:p0_data_config_tbl[["map_end_year"]],
       var = p0_data_config_tbl[["var"]]),
     pattern = map(p2_wu_data_csvs, p0_data_config_tbl),
     packages = "tidytable"
@@ -117,5 +152,32 @@ p2_targets <- list(
     p2_averaged_wu_sf,
     sf::read_sf(p2_huc12_conus_clip_shp) |>
       dplyr::left_join(p2_averaged_wu_wide)
+  ),
+  # Actual month range averaged into each map
+  tar_target(
+    p2_wu_date_ranges,
+    wu_date_range(p2_wu_data_csvs,
+                  p0_data_config_tbl[["map_start_year"]]:p0_data_config_tbl[["map_end_year"]]),
+    pattern = map(p2_wu_data_csvs, p0_data_config_tbl)
+  ),
+
+  ###### Summary csvs ######
+  # HUC12 -> IWAAS region crosswalk, read once for the summaries
+  tar_target(
+    p2_huc12_crosswalk,
+    readr::read_csv(p1_crosswalk_csv, col_types = readr::cols(HUC12 = "c")) |>
+      select(HUC12, Region, Region_nam, AggRegion, AggRegion_nam)
+  ),
+  # One {var}_by_region.csv per variable
+  tar_target(
+    p2_wu_region_summary_csv,
+    summarize_by_region(
+      averaged = p2_averaged_wu,
+      data_config_tbl = p0_data_config_tbl,
+      crosswalk = p2_huc12_crosswalk,
+      out_dir = p0_processed_wu_data_dir
+    ),
+    pattern = map(p2_averaged_wu, p0_data_config_tbl),
+    format = "file"
   )
 )

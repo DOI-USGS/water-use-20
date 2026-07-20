@@ -1,4 +1,5 @@
 source("1_fetch/src/sb_fetch_helpers.R")
+source("1_fetch/src/data_companion_helpers.R")
 source("1_fetch/src/file_utils.R")
 source("1_fetch/src/prep_huc_sf.R")
 
@@ -48,7 +49,80 @@ p1_targets <- list(
     pattern = map(p1_raw_dom_vars),
     format = "file"
   ),
-  
+
+  ###### Irrigation withdrawals & consumptive use ######
+  # Pulled from the NWAA Data Companion web services via dataRetrieval
+  tar_target(
+    p1_raw_irr_models,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "crop irrigation") |>
+      pull(data_companion_model) |>
+      unique()
+  ),
+  tar_target(
+    p1_raw_irr_vars,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "crop irrigation") |>
+      pull(var)
+  ),
+  tar_target(
+    p1_irrigation_long,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        filter(data_companion_model == p1_raw_irr_models)
+      fetch_wateruse_long(
+        model = p1_raw_irr_models,
+        vars = data_config_tbl[["var"]],
+        startdate = paste0(unique(data_config_tbl[["map_start_year"]]), "-01"),
+        enddate = paste0(unique(data_config_tbl[["map_end_year"]]), "-12"),
+        time_col = p0_wu_time_col,
+        conus_huc2 = p0_conus_huc2
+      )
+    },
+    pattern = map(p1_raw_irr_models)
+  ),
+  # One wide csv per variable
+  tar_target(
+    p1_irrigation_csvs,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        filter(var == p1_raw_irr_vars)
+      p1_irrigation_long |>
+        filter(variable == p1_raw_irr_vars) |>
+        write_wateruse_wide(
+          out_dir = data_config_tbl[["data_file_in_dir"]],
+          out_file = data_config_tbl[["data_file_in_name"]]
+        )
+    },
+    pattern = map(p1_raw_irr_vars),
+    format = "file"
+  ),
+
+  ###### Industrial & livestock withdrawals ######
+  # HUC12b monthly csvs from ScienceBase; munged to wide in 2_process
+  tar_target(
+    p1_industrial_csv,
+    download_sb_file(p0_sbitem_wu_industrial, p0_data_config_tbl, "indwdtot"),
+    format = "file"
+  ),
+  tar_target(
+    p1_livestock_csv,
+    download_sb_file(p0_sbitem_wu_livestock, p0_data_config_tbl, "lswdtot"),
+    format = "file"
+  ),
+
+  ###### HUC12 -> IWAAS hydrologic region crosswalk (for summaries) ######
+  tar_target(
+    p1_crosswalk_csv,
+    sb_initialize_and_download(
+      sb_id = p0_sbitem_huc12_crosswalk,
+      names = "HUC12_HydroRegion_crosswalk.csv",
+      destinations = file.path(p0_fetched_data_dir,
+                               "HUC12_HydroRegion_crosswalk.csv")
+    ),
+    format = "file"
+  ),
+
   ##### HUC spatial data #####
   # run off VPN - takes ~6-7 minutes to build
   tar_target(
@@ -145,5 +219,102 @@ p1_targets <- list(
       p1_huc2_conus_shp
       unlink(file.path(p0_fetched_data_dir, p1_huc_zipname))
     }
+  ),
+  
+  ###### Thermoelectric withdrawals & consumptive use ######
+  # Pulled from the NWAA Data Companion web services via dataRetrieval
+  tar_target(
+    p1_raw_te_models,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "thermoelectric") |>
+      pull(data_companion_model) |>
+      unique()
+  ),
+  tar_target(
+    p1_raw_te_vars,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "thermoelectric") |>
+      pull(var)
+  ),
+  tar_target(
+    p1_thermoelectric_long,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        filter(data_companion_model == p1_raw_te_models)
+      fetch_wateruse_long(
+        model = p1_raw_te_models,
+        vars = data_config_tbl[["var"]],
+        startdate = paste0(unique(data_config_tbl[["map_start_year"]]), "-01"),
+        enddate = paste0(unique(data_config_tbl[["map_end_year"]]), "-12"),
+        time_col = p0_wu_time_col,
+        conus_huc2 = p0_conus_huc2
+      )
+    },
+    pattern = map(p1_raw_te_models)
+  ),
+  # One wide csv per variable
+  tar_target(
+    p1_thermoelectric_csvs,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        filter(var == p1_raw_te_vars)
+      p1_thermoelectric_long |>
+        filter(variable == p1_raw_te_vars) |>
+        write_wateruse_wide(
+          out_dir = data_config_tbl[["data_file_in_dir"]],
+          out_file = data_config_tbl[["data_file_in_name"]]
+        )
+    },
+    pattern = map(p1_raw_te_vars),
+    format = "file"
+  ),
+  
+  ###### Public supply withdrawals & consumptive use ######
+  # Pulled from the NWAA Data Companion web services via dataRetrieval
+  tar_target(
+    p1_raw_ps_models,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "public supply") |>
+      pull(data_companion_model) |>
+      unique()
+  ),
+  tar_target(
+    p1_raw_ps_vars,
+    p0_data_config_tbl |>
+      dplyr::filter(wu_cat == "public supply") |>
+      pull(var)
+  ),
+  tar_target(
+    p1_public_supply_long,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        filter(data_companion_model == p1_raw_ps_models)
+      fetch_wateruse_long(
+        model = p1_raw_ps_models,
+        vars = data_config_tbl[["var"]],
+        startdate = paste0(unique(data_config_tbl[["map_start_year"]]), "-01"),
+        enddate = paste0(unique(data_config_tbl[["map_end_year"]]), "-12"),
+        time_col = p0_wu_time_col,
+        conus_huc2 = p0_conus_huc2
+      )
+    },
+    pattern = map(p1_raw_ps_models)
+  ),
+  # One wide csv per variable
+  tar_target(
+    p1_public_supply_csvs,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        filter(var == p1_raw_ps_vars)
+      p1_public_supply_long |>
+        filter(variable == p1_raw_ps_vars) |>
+        write_wateruse_wide(
+          out_dir = data_config_tbl[["data_file_in_dir"]],
+          out_file = data_config_tbl[["data_file_in_name"]]
+        )
+    },
+    pattern = map(p1_raw_ps_vars),
+    format = "file"
   )
+  
 )

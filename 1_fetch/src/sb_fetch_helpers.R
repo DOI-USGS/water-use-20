@@ -1,5 +1,29 @@
 # https://code.usgs.gov/wma/NWC/nmwa-static-maps/-/blob/development/R/sb_fetch_helpers.R?ref_type=heads
 
+#' Download a single ScienceBase file for one variable
+#'
+#' Downloads the SB file named in the config for `target_var` to that variable's
+#' input directory.
+#'
+#' @param sb_id chr; ScienceBase item id
+#' @param data_config_tbl tibble; the full data config table
+#' @param target_var chr; variable id to look up in `data_config_tbl`
+#'
+#' @return chr; path to the downloaded file
+#'
+download_sb_file <- function(sb_id, data_config_tbl, target_var) {
+  cfg <- dplyr::filter(data_config_tbl, var == target_var)
+  out_dir <- cfg[["data_file_in_dir"]]
+  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+  out_file <- file.path(out_dir, cfg[["data_file_in_name"]])
+  sb_initialize_and_download(
+    sb_id = sb_id,
+    names = cfg[["data_file_in_name"]],
+    destinations = out_file
+  )
+  return(out_file)
+}
+
 #' Initialize ScienceBase session and download files (large zipped files only)
 #'
 #' @param sb_id chr; ScienceBase ID
