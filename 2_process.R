@@ -179,5 +179,23 @@ p2_targets <- list(
     ),
     pattern = map(p2_averaged_wu, p0_data_config_tbl),
     format = "file"
+  ),
+  # Plain-text stats summary, one branch per category
+  tar_target(
+    p2_wu_categories,
+    unique(na.omit(p0_data_config_tbl[["wu_cat"]]))
+  ),
+  tar_target(
+    p2_wu_summary_txt,
+    {
+      p2_wu_data_csvs 
+      build_wu_summary_text(cat = p2_wu_categories,
+                            averaged = p2_averaged_wu,
+                            crosswalk= p2_huc12_crosswalk,
+                            data_config_tbl = p0_data_config_tbl,
+                            out_dir= p0_processed_wu_data_dir)
+    },
+    pattern = map(p2_wu_categories),
+    format = "file"
   )
 )

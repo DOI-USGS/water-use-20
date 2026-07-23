@@ -70,6 +70,10 @@ p1_targets <- list(
     {
       data_config_tbl <- p0_data_config_tbl |>
         filter(data_companion_model == p1_raw_irr_models)
+      # skip fetch if this model's wide csvs already exist
+      out_files <- file.path(data_config_tbl[["data_file_in_dir"]],
+                             data_config_tbl[["data_file_in_name"]])
+      if (all(file.exists(out_files))) return(NULL)
       fetch_wateruse_long(
         model = p1_raw_irr_models,
         vars = data_config_tbl[["var"]],
@@ -87,6 +91,10 @@ p1_targets <- list(
     {
       data_config_tbl <- p0_data_config_tbl |>
         filter(var == p1_raw_irr_vars)
+      out_file <- file.path(data_config_tbl[["data_file_in_dir"]],
+                            data_config_tbl[["data_file_in_name"]])
+      # skip the rewrite if the wide csv already exists
+      if (file.exists(out_file)) return(out_file)
       p1_irrigation_long |>
         filter(variable == p1_raw_irr_vars) |>
         write_wateruse_wide(
@@ -241,6 +249,10 @@ p1_targets <- list(
     {
       data_config_tbl <- p0_data_config_tbl |>
         filter(data_companion_model == p1_raw_te_models)
+      # skip fetch if this model's wide csvs already exist
+      out_files <- file.path(data_config_tbl[["data_file_in_dir"]],
+                             data_config_tbl[["data_file_in_name"]])
+      if (all(file.exists(out_files))) return(NULL)
       fetch_wateruse_long(
         model = p1_raw_te_models,
         vars = data_config_tbl[["var"]],
@@ -258,6 +270,10 @@ p1_targets <- list(
     {
       data_config_tbl <- p0_data_config_tbl |>
         filter(var == p1_raw_te_vars)
+      out_file <- file.path(data_config_tbl[["data_file_in_dir"]],
+                            data_config_tbl[["data_file_in_name"]])
+      # skip the rewrite if the wide csv already exists
+      if (file.exists(out_file)) return(out_file)
       p1_thermoelectric_long |>
         filter(variable == p1_raw_te_vars) |>
         write_wateruse_wide(
@@ -289,6 +305,10 @@ p1_targets <- list(
     {
       data_config_tbl <- p0_data_config_tbl |>
         filter(data_companion_model == p1_raw_ps_models)
+      # skip fetch if this model's wide csvs already exist
+      out_files <- file.path(data_config_tbl[["data_file_in_dir"]],
+                             data_config_tbl[["data_file_in_name"]])
+      if (all(file.exists(out_files))) return(NULL)
       fetch_wateruse_long(
         model = p1_raw_ps_models,
         vars = data_config_tbl[["var"]],
@@ -306,6 +326,10 @@ p1_targets <- list(
     {
       data_config_tbl <- p0_data_config_tbl |>
         filter(var == p1_raw_ps_vars)
+      out_file <- file.path(data_config_tbl[["data_file_in_dir"]],
+                            data_config_tbl[["data_file_in_name"]])
+      # skip the rewrite if the wide csv already exists
+      if (file.exists(out_file)) return(out_file)
       p1_public_supply_long |>
         filter(variable == p1_raw_ps_vars) |>
         write_wateruse_wide(

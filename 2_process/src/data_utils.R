@@ -157,3 +157,137 @@ summarize_by_region <- function(averaged, data_config_tbl, crosswalk, out_dir) {
   return(out_path)
 }
 
+#' National monthly water-use totals from a wide csv
+#'
+#' @param filepath chr; wide-format csv (year_month x HUC12)
+#'
+#' @return data.frame; `month` (1-12) and `national_mgd`
+#'
+national_monthly_totals <- function(filepath) {
+  d <- as.data.frame(tidytable::fread(filepath, header = TRUE))
+  hucs <- setdiff(names(d), "year_month")
+  data.frame(month = as.integer(substr(d$year_month, 6, 7)),
+             national_mgd = rowSums(d[hucs], na.rm = TRUE)) |>
+    summarise(national_mgd = mean(national_mgd), .by = month) |>
+    arrange(month)
+}
+
+#' Build a plain-text water-use summary for one category
+#'
+#' @param cat chr; wu_cat to summarize
+#' @param averaged tibble; per-HUC12 averages for all vars
+#' @param crosswalk tibble; HUC12 -> region crosswalk
+#' @param data_config_tbl tibble; full data config table
+#' @param out_dir chr; output directory
+#'
+#' @return chr; path to the written txt
+#'
+build_wu_summary_text <- function(cat, averaged, crosswalk,
+                                  data_config_tbl, out_dir) {
+  
+  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+  averaged <- as_tibble(averaged)
+  cfg <- filter(data_config_tbl, wu_cat == cat)
+
+  # formatters
+  mgd <- \(x) format(round(x), big.mark = ",")
+  pct <- \(x) paste0("about ", round(x, 1), "%")
+
+  # national total per variable + a lookup by role var
+  natl <- summarise(averaged, mgd = sum(mean_value, na.rm = TRUE), .by = var)
+  natl_of <- \(v) if (length(v)) natl$mgd[match(v, natl$var)] else NA_real_
+
+  # role variables, from the config subtitle attributes
+  is_wd <- cfg$wu_type == "withdrawals"
+  v_wd <- cfg$var[is_wd & cfg$display_subtitle_source == "total" &
+                  cfg$display_subtitle_salinity != "saline" &
+                  cfg$display_subtitle_location == ""]
+  v_cu <- cfg$var[cfg$wu_type == "consumptive use" &
+                  cfg$display_subtitle_source == "total"]
+  v_sw <- cfg$var[is_wd & cfg$display_subtitle_source == "surface water" &
+                  cfg$display_subtitle_salinity != "saline"]
+  v_gw <- cfg$var[is_wd & cfg$display_subtitle_source == "groundwater"]
+  v_in <- cfg$var[cfg$display_subtitle_location == "indoor"]
+  v_out <- cfg$var[cfg$display_subtitle_location == "outdoor"]
+  v_sal <- cfg$var[cfg$display_subtitle_salinity == "saline"]
+
+  total <- natl_of(v_wd)
+  fresh <- if (cat == "thermoelectric") "freshwater " else ""
+
+  # time frame + monthly series come from the withdrawal-total wide csv
+  wd_cfg <- filter(cfg, var == v_wd)
+  
+  wd_path <- file.path(wd_cfg$data_file_out_dir, wd_cfg$data_file_out_name)
+  
+  yrs <- sort(unique(as.integer(substr(
+    tidytable::fread(wd_path, select = "year_month", 
+                     header = TRUE)[["year_month"]], 1, 4))))
+  
+  period <- if (length(yrs) == 1) paste0("In ", yrs) else
+    paste0("Averaged over ", min(yrs), "–", max(yrs))
+
+  lines <- sprintf(
+    "%s, about %s mgd of %swater was withdrawn for %s across the lower 48 United States.",
+    period, mgd(total), fresh, cat)
+
+  # consumptive use
+  if (length(v_cu)) {
+    cu <- natl_of(v_cu)
+    lines <- c(lines, sprintf(
+      "• About %s%% of the water withdrawn was consumptive use (%s mgd), meaning it did not return to local waterbodies or groundwater.",
+      round(100 * cu / total, 1), mgd(cu)))
+  }
+  # surface / groundwater split
+  if (length(v_sw) && length(v_gw)) {
+    sw <- natl_of(v_sw); gw <- natl_of(v_gw)
+    lines <- c(lines, sprintf(
+      "• Withdrawals from surface water totaled %s mgd (%s) and from groundwater %s mgd (%s).",
+      mgd(sw), pct(100 * sw / total), mgd(gw), pct(100 * gw / total)))
+  }
+  # top-two and bottom regions
+  reg <- averaged |>
+    filter(var == v_wd) |>
+    left_join(crosswalk, by = c("HUC" = "HUC12")) |>
+    filter(!is.na(Region_nam) & Region_nam != "NULL") |>
+    summarise(mgd = sum(mean_value, na.rm = TRUE), .by = Region_nam) |>
+    mutate(pct = 100 * mgd / total) |>
+    arrange(desc(mgd))
+  
+  lo <- reg[nrow(reg), ]
+  
+  lines <- c(lines, sprintf(
+    "• The %s hydrologic region withdrew the most at %s (%s mgd), followed by %s at %s (%s mgd). The %s region used the least, with about %s mgd (%s).",
+    reg$Region_nam[1], pct(reg$pct[1]), mgd(reg$mgd[1]),
+    reg$Region_nam[2], pct(reg$pct[2]), mgd(reg$mgd[2]),
+    lo$Region_nam, mgd(lo$mgd), pct(lo$pct)))
+  
+  # top-two and bottom month (irrigation / public supply / thermoelectric)
+  if (cat %in% c("crop irrigation", "public supply", "thermoelectric")) {
+    m <- arrange(national_monthly_totals(wd_path), desc(national_mgd))
+    lines <- c(lines, sprintf(
+      "• %s withdrawals are highest in %s at %s mgd, followed by %s at %s mgd. %s has the lowest at %s mgd.",
+      stringr::str_to_sentence(cat),
+      month.name[m$month[1]], mgd(m$national_mgd[1]),
+      month.name[m$month[2]], mgd(m$national_mgd[2]),
+      month.name[m$month[nrow(m)]], mgd(m$national_mgd[nrow(m)])))
+  }
+  
+  # domestic indoor / outdoor
+  if (length(v_in) && length(v_out)) {
+    lines <- c(lines, sprintf(
+      "• Indoor withdrawals totaled %s mgd and outdoor withdrawals totaled %s mgd.",
+      mgd(natl_of(v_in)), mgd(natl_of(v_out))))
+  }
+  
+  # thermoelectric saline
+  if (length(v_sal)) {
+    lines <- c(lines, sprintf(
+      "• Thermoelectric power also withdrew about %s mgd of saline water.",
+      mgd(natl_of(v_sal))))
+  }
+
+  out_path <- file.path(out_dir, paste0(gsub(" ", "_", cat), "_summary.txt"))
+  writeLines(lines, out_path)
+  return(out_path)
+}
+
