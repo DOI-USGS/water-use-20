@@ -147,11 +147,29 @@ p0_targets <- list(
           grepl("tot$", var) ~ "total",
           TRUE ~ ""
         ),
+        # show AK + HI insets on the map 
+        # For livestock sector only, currently
+        include_oconus = case_when(
+          grepl("ls", var) ~ TRUE,
+          TRUE ~ FALSE
+        ),
       )
   ),
   
   # Visual parameters
   tar_target(p0_conus_proj, "EPSG:5070"),
+  
+  # OCONUS map layout knobs (when include_oconus = TRUE)
+  # AK + HI insets lifted toward CONUS, as a fraction of CONUS height
+  tar_target(p0_oconus_lift_frac, 
+             0.04),
+  # Extra upward lift for Alaska only, on top of p0_oconus_lift_frac
+  tar_target(p0_alaska_lift_frac, 
+             0.06),
+  # Whole composed map (CONUS + insets) nudged up in the final layout
+  tar_target(p0_oconus_map_y_bump,
+             0.06),
+  
   # category palettes
   tar_target(
     p0_viz_custom_palettes,
@@ -213,7 +231,7 @@ p0_targets <- list(
       legend_font_size = 18,
       legend_font_color = primary_font_color,
       annotation_font = paste(plot_font, "Regular"),
-      annotation_font_size = 25,
+      annotation_font_size = 23,
       annotation_font_color = "#000000"
     )
   ),

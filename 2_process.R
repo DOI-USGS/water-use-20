@@ -138,7 +138,7 @@ p2_targets <- list(
       var = p0_data_config_tbl[["var"]]),
     pattern = map(p2_wu_data_csvs, p0_data_config_tbl),
     packages = "tidytable"
-  ),
+    ),
   tar_target(
     p2_averaged_wu_wide,
     # pivot wider for easier join to spatial data
@@ -147,11 +147,59 @@ p2_targets <- list(
                   names_from = var, 
                   values_from = mean_value),
     packages = "tidytable"
-  ),
+    ),
   tar_target(
     p2_averaged_wu_sf,
     sf::read_sf(p2_huc12_conus_clip_shp) |>
       dplyr::left_join(p2_averaged_wu_wide)
+  ),
+
+  ###### OCONUS (AK + HI) map layers ######
+  # Shifted CONUS+AK+HI layers for sectors with include_oconus = TRUE (livestock)
+  tar_target(
+    p2_oconus_states_sf,
+    {
+      states_sf <- tigris::states(cb = T, resolution = "20m") |>
+        filter(STUSPS %in% state.abb) |>
+        tigris::shift_geometry(preserve_area = FALSE)
+      # lift AK + HI toward CONUS, then nudge just Alaska up a bit more
+      states_sf <- lift_oconus_insets(states_sf, states_sf$STUSPS %in% c("AK", "HI"),
+                                      frac = p0_oconus_lift_frac)
+      lift_oconus_insets(states_sf, states_sf$STUSPS == "AK",
+                         frac = p0_alaska_lift_frac)
+    }
+  ),
+  tar_target(
+    p2_oconus_sf,
+    sf::st_union(p2_oconus_states_sf)
+  ),
+  tar_target(
+    p2_oconus_borders_sf,
+    rmapshaper::ms_innerlines(p2_oconus_states_sf)
+  ),
+  # Simplified HUC12s including OCONUS
+  tar_target(
+    p2_huc12_oconus_simp_shp,
+    {
+      oconus_simp_shp <- "2_process/out/huc12_oconus_simp.shp"
+      system(sprintf("mapshaper %s -simplify 3%% -o %s",
+                     p1_huc12_shp, oconus_simp_shp))
+      return(oconus_simp_shp)
+    },
+    format = "file"
+  ),
+  # HUC12 data joined, then AK/HI shifted below CONUS. 
+  # PR/Pacific (regions 21/22) are dropped - no data available
+  # HUC12 data joined, then AK/HI shifted below CONUS and clipped to the coast
+  tar_target(
+    p2_averaged_wu_oconus_sf,
+    build_oconus_wu_sf(
+      huc12_shp = p2_huc12_oconus_simp_shp,
+      averaged_wide = p2_averaged_wu_wide,
+      land_sf = p2_oconus_sf,
+      oconus_lift_frac = p0_oconus_lift_frac,
+      alaska_lift_frac = p0_alaska_lift_frac
+    )
   ),
   # Actual month range averaged into each map
   tar_target(

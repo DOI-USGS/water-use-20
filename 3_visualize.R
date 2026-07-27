@@ -30,21 +30,59 @@ p3_targets <- list(
     ),
     format = "file"
   ),
+  ##### OCONUS locator map (CONUS + AK + HI highlighted) #####
+  # Used for sectors flagged include_oconus; true-position states (not shifted)
+  # so the globe shows AK/HI where they really are, each with its own extent box
+  tar_target(
+    p3_oconus_locator_png,
+    {
+      states_geo <- tigris::states(cb = TRUE, resolution = "20m") |>
+        filter(STUSPS %in% state.abb)
+      conus_geo <- filter(states_geo, !STUSPS %in% c("AK", "HI")) 
+      # same as the CONUS locator, but highlight + box CONUS, AK, and HI
+      extent_locator_map(
+        in_map = conus_geo,
+        add_sf = list(
+          conus_geo,
+          filter(states_geo, STUSPS == "AK"),
+          filter(states_geo, STUSPS == "HI")
+        ),
+        shift_longitude = TRUE,
+        graticules = 30,
+        add_sf_ext = TRUE,
+        buffer_m_add_sf = 130000,
+        plot_width = 4,
+        plot_height = 4,
+        plot_bkgd = "white",
+        plot_dpi = 300,
+        out_file = "3_visualize/out/locator_map_oconus.png",
+        fill = "gray20",
+        color = "gray20",
+        linewidth = 0.2
+      )
+    },
+    format = "file"
+  ),
   ##### Average annual maps #####
   tar_target(
     p3_averaged_wu_map_pngs,
-    build_plot(
-      data_sf = p2_averaged_wu_sf,
-      data_config_tbl = p0_data_config_tbl,
-      viz_config_tbl = p0_viz_config_tbl,
-      date_range = p2_wu_date_ranges,
-      plotting_config_tbl = p0_averaged_wu_map_config_tbl,
-      conus_sf = p2_conus_sf,
-      inner_borders_sf = p2_conus_borders_sf,
-      usgs_logo_png = p0_usgs_logo_png,
-      locator_map_png = p3_conus_locator_png,
-      outfile_template = "3_visualize/out/%s_average_%s.png"
-    ),
+    {
+      # sectors flagged include_oconus use the AK/HI-shifted layers
+      use_oconus <- isTRUE(p0_data_config_tbl[["include_oconus"]])
+      build_plot(
+        data_sf = if (use_oconus) p2_averaged_wu_oconus_sf else p2_averaged_wu_sf,
+        data_config_tbl = p0_data_config_tbl,
+        viz_config_tbl = p0_viz_config_tbl,
+        date_range = p2_wu_date_ranges,
+        plotting_config_tbl = p0_averaged_wu_map_config_tbl,
+        conus_sf = if (use_oconus) p2_oconus_sf else p2_conus_sf,
+        inner_borders_sf = if (use_oconus) p2_oconus_borders_sf else p2_conus_borders_sf,
+        usgs_logo_png = p0_usgs_logo_png,
+        locator_map_png = p3_conus_locator_png,
+        outfile_template = "3_visualize/out/%s_average_%s.png",
+        oconus_map_y_bump = p0_oconus_map_y_bump
+      )
+    },
     pattern = map(p0_data_config_tbl, p0_viz_config_tbl, p2_wu_date_ranges),
     format = "file"
   )
