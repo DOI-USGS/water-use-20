@@ -78,7 +78,7 @@ p3_targets <- list(
         conus_sf = if (use_oconus) p2_oconus_sf else p2_conus_sf,
         inner_borders_sf = if (use_oconus) p2_oconus_borders_sf else p2_conus_borders_sf,
         usgs_logo_png = p0_usgs_logo_png,
-        locator_map_png = p3_conus_locator_png,
+        locator_map_png = if (use_oconus) p3_oconus_locator_png else p3_conus_locator_png,
         outfile_template = "3_visualize/out/%s_average_%s.png",
         oconus_map_y_bump = p0_oconus_map_y_bump
       )
