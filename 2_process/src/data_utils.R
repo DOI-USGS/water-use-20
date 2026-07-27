@@ -189,6 +189,11 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
   averaged <- as_tibble(averaged)
   cfg <- filter(data_config_tbl, wu_cat == cat)
 
+  # livestock reports OCONUS areas separately; keep the main stats lower-48 only
+  is_oconus <- substr(averaged$HUC, 1, 2) %in% c("19", "20", "21", "22")
+  oconus <- averaged[is_oconus, ]
+  if (cat == "livestock") averaged <- averaged[!is_oconus, ]
+
   # formatters
   mgd <- \(x) format(round(x), big.mark = ",")
   pct <- \(x) paste0("about ", round(x, 1), "%")
@@ -284,6 +289,34 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
     lines <- c(lines, sprintf(
       "• Thermoelectric power also withdrew about %s mgd of saline water.",
       mgd(natl_of(v_sal))))
+  }
+
+  # livestock: OCONUS areas, listing only those with reported data (one decimal)
+  if (cat == "livestock") {
+    area_of <- \(h) case_when(
+      substr(h, 1, 2) == "19" ~ "Alaska",
+      substr(h, 1, 2) == "20" ~ "Hawaii",
+      substr(h, 1, 4) == "2101" ~ "Puerto Rico",
+      substr(h, 1, 4) == "2102" ~ "the U.S. Virgin Islands",
+      substr(h, 1, 4) == "2201" ~ "Guam",
+      substr(h, 1, 4) == "2202" ~ "the Northern Mariana Islands",
+      substr(h, 1, 4) == "2203" ~ "American Samoa",
+      TRUE ~ NA_character_)
+    oc <- oconus |>
+      filter(var == v_wd) |>
+      mutate(area = area_of(HUC)) |>
+      filter(!is.na(area)) |>
+      summarise(mgd = sum(mean_value, na.rm = TRUE),
+                n_rep = sum(!is.na(mean_value)), .by = area) |>
+      filter(n_rep > 0) |> # keep only areas with reported data
+      arrange(desc(mgd))
+    if (nrow(oc)) {
+      lines <- c(lines,
+        sprintf("Livestock withdrawals for OCONUS areas (%s), where reported:",
+                if (length(yrs) == 1) yrs else paste0(min(yrs), "–", max(yrs))),
+        sprintf("• %s: about %s mgd", oc$area,
+                format(round(oc$mgd, 1), big.mark = ",")))
+    }
   }
 
   out_path <- file.path(out_dir, paste0(gsub(" ", "_", cat), "_summary.txt"))
