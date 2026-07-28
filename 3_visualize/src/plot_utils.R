@@ -174,7 +174,8 @@ format_date_range <- function(start_ym, end_ym) {
 #' 
 build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
                        plotting_config_tbl, conus_sf, inner_borders_sf,
-                       usgs_logo_png, locator_map_png, outfile_template) {
+                       usgs_logo_png, locator_map_png, outfile_template,
+                       oconus_map_y_bump) {
 
   # Generate ggplot map
   map <- generate_map(data_sf = data_sf, 
@@ -189,6 +190,10 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
   usgs_logo_width <- 0.1
   buffer_cowplot_vertical <- 0.004
   buffer_cowplot_horizontal <- buffer_cowplot_vertical * plot_width_cowplot_scalar
+  # OCONUS maps carry AK/HI insets low in the panel; lift the whole map so they
+  # clear the bottom-left annotation
+  map_y <- margin_cowplot / 2.5
+  if (isTRUE(data_config_tbl[["include_oconus"]])) map_y <- map_y + oconus_map_y_bump
   
   # For font use approach outlined here: # https://yjunechoe.github.io/posts/2021-06-24-setting-up-and-debugging-custom-fonts/
   # CHECK IF HAVE FONT IN SYSTEM
@@ -292,7 +297,7 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
     draw_plot(
       map + theme(legend.position = "none"),
       x = margin_cowplot / 1.5,
-      y = margin_cowplot / 2.5,
+      y = map_y,
       height = 0.85
     ) +
     # the legend

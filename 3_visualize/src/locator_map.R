@@ -36,10 +36,10 @@ build_bbox <- function(sf, ortho_proj_string, shift_longitude, buffer_m) {
   sf_ext_df <- data.frame(
     longitude = c(sf_ext[["xmax"]], sf_ext[["xmin"]], sf_ext[["xmin"]], sf_ext[["xmax"]]),
     latitude = c(sf_ext[["ymax"]], sf_ext[["ymax"]], sf_ext[["ymin"]], sf_ext[["ymin"]])
-  ) |> 
-    slice(c(1:n(), 1)) |> 
-    interp_rows(group = NULL, n = 49) |> 
-    filter(!if_all(everything(), is.na)) |> 
+  ) |>
+    slice(c(1:n(), 1)) |>
+    interp_rows(group = NULL, n = 49) |>
+    filter(!if_all(everything(), is.na)) |>
     head(-1)
   
   # Convert to an sf object via an s2
