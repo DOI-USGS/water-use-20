@@ -73,3 +73,22 @@ build_oconus_wu_sf <- function(huc12_shp, averaged_wide, land_sf,
   sf::st_collection_extract(oconus_sf, "POLYGON") |>
     sf::st_cast("MULTIPOLYGON")
 }
+
+#' Build the aquaculture (state-level) averaged water-use map layer
+#'
+#' @param in_csv chr; path to the state-level aquaculture csv
+#' @param states_sf sf; shifted 50-state layer (p2_oconus_states_sf)
+#' @param value_col chr; source column to map (e.g. "AQ-WFrTo")
+#' @param var chr; name to give the mapped column (matches the viz config var)
+#'
+#' @return sf state map layer
+#'
+build_aquaculture_state_sf <- function(in_csv, states_sf, value_col, var) {
+  # "D" = withheld/suppressed in the source
+  vals <- readr::read_csv(in_csv, show_col_types = FALSE) |>
+    dplyr::transmute(STUSPS = STATE, !!var := as.numeric(.data[[value_col]]))
+  # dplyr:: join keeps the sf class under tidytable masking
+  states_sf |>
+    dplyr::left_join(vals, by = "STUSPS") |>
+    sf::st_cast("MULTIPOLYGON")
+}

@@ -201,6 +201,16 @@ p2_targets <- list(
       alaska_lift_frac = p0_alaska_lift_frac
     )
   ),
+  # Aquaculture (state-level)
+  tar_target(
+    p2_aquaculture_state_sf,
+    build_aquaculture_state_sf(
+      in_csv = p1_aquaculture_csv,
+      states_sf = p2_oconus_states_sf,
+      value_col = p0_aquaculture_config[["value_col"]],
+      var = p0_aquaculture_config[["var"]]
+    )
+  ),
   # Actual month range averaged into each map
   tar_target(
     p2_wu_date_ranges,
