@@ -211,6 +211,26 @@ p2_targets <- list(
       var = p0_aquaculture_config[["var"]]
     )
   ),
+  # Aquaculture: per-state summary table
+  tar_target(
+    p2_aquaculture_summary_csv,
+    summarize_aquaculture_by_state(
+      in_csv = p1_aquaculture_csv,
+      config = p0_aquaculture_config,
+      out_dir = p0_processed_wu_data_dir
+    ),
+    format = "file"
+  ),
+  # Aquaculture: text summary
+  tar_target(
+    p2_aquaculture_summary_txt,
+    build_aquaculture_summary_text(
+      in_csv = p1_aquaculture_csv,
+      config = p0_aquaculture_config,
+      out_dir = p0_processed_wu_data_dir
+    ),
+    format = "file"
+  ),
   # Actual month range averaged into each map
   tar_target(
     p2_wu_date_ranges,
