@@ -6,6 +6,7 @@ p0_targets <- list(
   tar_target(p0_sbitem_wu_domestic, "67128380d34eb6a152fc5ba3"),
   tar_target(p0_sbitem_wu_industrial, "6891fd66d4be0267deb7449f"),
   tar_target(p0_sbitem_wu_livestock, "66e47b09d34e1cc1f894ed22"),
+  tar_target(p0_sbitem_wu_aquaculture, "66e47bcdd34e1cc1f894ed3f"),
   tar_target(p0_sbitem_huc12_crosswalk, "66833671d34e57e93663d8a5"),
   tar_target(p0_sbitem_huc12_iwaas, "63cb38b2d34e06fef14f40ad"),
   
@@ -178,7 +179,38 @@ p0_targets <- list(
          "te" = list("#D0E7F0", "#121e31"),
          "dom" = list("#e8e3f2", "#2c1e42"),
          "ind" = list("#d2d5d4", "#212423"),
-         "ls" = list("#e5eadf", "#3f4b30"))
+         "ls" = list("#e5eadf", "#3f4b30"),
+         "aq" = list("#c6dedd", "#244242"))
+  ),
+  # Standalone config for aquaculture: annual, state-level data
+  tar_target(
+    p0_aquaculture_config,
+    tibble(
+      var = "aqwdftot",
+      wu_cat = "aquaculture",
+      # source file and the column within it to map
+      data_file_in_name = "Aq_State_2023_MGD.csv",
+      # Aquaculture, total withdrawals, fresh, in Mgal/d
+      value_col = "AQ-WFrTo",
+      map_start_year = 2023,
+      map_end_year = 2023,
+      units = "millions of gallons per day",
+      display_name = "Aquaculture withdrawals",
+      display_subtitle_salinity = "fresh",
+      display_subtitle_location = "",
+      display_subtitle_source = "total",
+      # show AK + HI as insets, same layout as livestock
+      include_oconus = TRUE,
+      pal_custom_colors = p0_viz_custom_palettes["aq"],
+      shadow_color = "grey50",
+      state_border_color = "white",
+      state_border_linewidth = 0.7,
+      # legend breaks tuned to state-scale values
+      breaks = list(c(30, 100, 300, 1000))
+    ) |>
+      # annual state data - replaces "monthly...by HUC12" 
+      mutate(map_note = stringr::str_glue(
+        "Modeled annual state-level estimates for {map_start_year}"))
   ),
   ## visual configuration table
   tar_target(

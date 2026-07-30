@@ -30,12 +30,14 @@ generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf) {
   pal <- unlist(viz_config_tbl[["pal_custom_colors"]])
   shadow_sigma <- 16
 
-  # Shared categorical log breaks for every map
-  breaks <- c(0.001, 0.01, 0.1, 10)
+  # Categorical log breaks. Shared default across maps, but a sector can
+  # override via a viz-config `breaks` list-column (aquaculture)
+  breaks <- viz_config_tbl[["breaks"]]
+  if (is.null(breaks)) breaks <- c(0.001, 0.01, 0.1, 10) else breaks <- unlist(breaks)
   labels <- bin_labels(breaks)
   colors <- grDevices::colorRampPalette(pal)(length(labels))
-  data_sf <- data_sf |>
-    mutate(bin = cut(.data[[var]], c(-Inf, breaks, Inf), labels = labels))
+  # Cut input stays numeric even when the data layer is a plain data.frame-backed sf
+  data_sf[["bin"]] <- cut(data_sf[[var]], c(-Inf, breaks, Inf), labels = labels)
 
   # geom_sf omits legend keys for classes with no features; add an empty-geometry
   # row per missing class so every class shows (with its color) in the legend
@@ -194,7 +196,15 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
   # clear the bottom-left annotation
   map_y <- margin_cowplot / 2.5
   if (isTRUE(data_config_tbl[["include_oconus"]])) map_y <- map_y + oconus_map_y_bump
-  
+
+  # Bottom data-source note
+  map_note <- data_config_tbl[["map_note"]]
+  if (is.null(map_note) || is.na(map_note)) {
+    map_note <- sprintf("Modeled monthly values averaged from\n%s by HUC12",
+                        format_date_range(date_range[["start_ym"]],
+                                          date_range[["end_ym"]]))
+  }
+
   # For font use approach outlined here: # https://yjunechoe.github.io/posts/2021-06-24-setting-up-and-debugging-custom-fonts/
   # CHECK IF HAVE FONT IN SYSTEM
   
@@ -328,11 +338,9 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
       hjust = 1, vjust = 0, 
       halign = 0, valign = 0
     ) +
-    # modeled values statement
+    # data-source statement
     draw_label(
-      sprintf(
-        "Modeled monthly values averaged from\n%s by HUC12",
-        format_date_range(date_range[["start_ym"]], date_range[["end_ym"]])),
+      map_note,
       x = margin_cowplot + buffer_cowplot_horizontal,
       y = margin_cowplot + buffer_cowplot_vertical, # + data_access_text_height + qr_code_height 
       hjust = 0,

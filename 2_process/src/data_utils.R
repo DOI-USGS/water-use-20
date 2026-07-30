@@ -324,3 +324,87 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
   return(out_path)
 }
 
+#' Summarize aquaculture withdrawals by state
+#'
+#' @param in_csv chr; path to the state-level aquaculture csv
+#' @param config tibble; the aquaculture config row (var, value_col, etc.)
+#' @param out_dir chr; output directory path
+#'
+#' @return chr; path to `{var}_by_state.csv`
+#'
+summarize_aquaculture_by_state <- function(in_csv, config, out_dir) {
+  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+  var <- config[["var"]]
+  out_path <- file.path(out_dir, paste0(var, "_by_state.csv"))
+
+  # base [[ extract keeps this robust to tidytable masking; "D" -> NA
+  raw <- readr::read_csv(in_csv, show_col_types = FALSE)
+  d <- data.frame(state = raw[["STATE"]],
+                  mgd = suppressWarnings(as.numeric(raw[[config[["value_col"]]]])))
+  national <- sum(d[["mgd"]], na.rm = TRUE)
+
+  d |>
+    dplyr::arrange(dplyr::desc(mgd)) |>
+    dplyr::mutate(
+      rank = ifelse(is.na(mgd), NA_integer_, dplyr::row_number()),
+      pct_of_national = round(100 * mgd / national, 1),
+      var = var,
+      wu_cat = config[["wu_cat"]],
+      year = config[["map_start_year"]],
+      units = config[["units"]]
+    ) |>
+    dplyr::relocate(var, wu_cat, year, units, rank, state, mgd, pct_of_national) |>
+    readr::write_csv(out_path)
+
+  return(out_path)
+}
+
+#' Build a plain-text aquaculture water-use summary
+#'
+#' @param in_csv chr; path to the state-level aquaculture csv
+#' @param config tibble; the aquaculture config row
+#' @param out_dir chr; output directory
+#'
+#' @return chr; path to `aquaculture_summary.txt`
+#'
+build_aquaculture_summary_text <- function(in_csv, config, out_dir) {
+  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+  num <- \(x) suppressWarnings(as.numeric(x))  # "D" -> NA
+  raw <- readr::read_csv(in_csv, show_col_types = FALSE)
+  # source columns: fresh groundwater, fresh surface water, fresh total
+  d <- data.frame(state = raw[["STATE"]], gw = num(raw[["AQ-WGWFr"]]),
+                  sw = num(raw[["AQ-WSWFr"]]), total = num(raw[["AQ-WFrTo"]]))
+
+  year <- config[["map_start_year"]]
+  natl <- sum(d$total, na.rm = TRUE)
+  mgd <- \(x) format(round(x), big.mark = ",")
+  pct <- \(x) paste0("about ", ifelse(x >= 0.1, round(x, 1), signif(x, 1)), "%")
+  nm <- \(a) state.name[match(a, state.abb)]  
+  ranked <- d[order(-d$total), ]
+  reported <- ranked[!is.na(ranked$total), ]
+  least <- reported[nrow(reported), ]
+
+  lines <- sprintf(
+    "In %s, about %s mgd of fresh water was withdrawn for aquaculture across the United States.",
+    year, mgd(natl))
+  lines <- c(lines, sprintf(
+    "• Withdrawals from surface water totaled %s mgd (%s) and from groundwater %s mgd (%s).",
+    mgd(sum(d$sw, na.rm = TRUE)), pct(100 * sum(d$sw, na.rm = TRUE) / natl),
+    mgd(sum(d$gw, na.rm = TRUE)), pct(100 * sum(d$gw, na.rm = TRUE) / natl)))
+  lines <- c(lines, sprintf(
+    "• %s withdrew the most at %s mgd (%s), followed by %s at %s mgd (%s); %s withdrew the least at %s mgd (%s).",
+    nm(reported$state[1]), mgd(reported$total[1]), pct(100 * reported$total[1] / natl),
+    nm(reported$state[2]), mgd(reported$total[2]), pct(100 * reported$total[2] / natl),
+    nm(least$state), mgd(least$total), pct(100 * least$total / natl)))
+
+  wh <- d$state[is.na(d$total)]
+  if (length(wh)) lines <- c(lines, sprintf(
+    "• Values for %s %s (%s) were not available.",
+    length(wh), ifelse(length(wh) == 1, "state", "states"),
+    paste(nm(wh), collapse = ", ")))
+
+  out_path <- file.path(out_dir, "aquaculture_summary.txt")
+  writeLines(lines, out_path)
+  return(out_path)
+}
+

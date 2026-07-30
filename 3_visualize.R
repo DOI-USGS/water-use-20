@@ -85,5 +85,25 @@ p3_targets <- list(
     },
     pattern = map(p0_data_config_tbl, p0_viz_config_tbl, p2_wu_date_ranges),
     format = "file"
+  ),
+  ##### Aquaculture map (annual, state-level; AK + HI insets) #####
+  tar_target(
+    p3_aquaculture_map_png,
+    build_plot(
+      data_sf = p2_aquaculture_state_sf,
+      data_config_tbl = p0_aquaculture_config,
+      viz_config_tbl = p0_aquaculture_config,
+      date_range = tibble::tibble(
+        start_ym = stringr::str_glue("{p0_aquaculture_config[['map_start_year']]}-01"),
+        end_ym = stringr::str_glue("{p0_aquaculture_config[['map_start_year']]}-12")),
+      plotting_config_tbl = p0_averaged_wu_map_config_tbl,
+      conus_sf = p2_oconus_sf,
+      inner_borders_sf = p2_oconus_borders_sf,
+      usgs_logo_png = p0_usgs_logo_png,
+      locator_map_png = p3_oconus_locator_png,
+      outfile_template = "3_visualize/out/%s_%s.png",
+      oconus_map_y_bump = p0_oconus_map_y_bump
+    ),
+    format = "file"
   )
 )

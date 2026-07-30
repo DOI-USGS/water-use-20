@@ -119,6 +119,22 @@ p1_targets <- list(
     format = "file"
   ),
 
+  ###### Aquaculture withdrawals (annual, by state) ######
+  tar_target(
+    p1_aquaculture_csv,
+    {
+      out_dir <- file.path(p0_fetched_data_dir, "aquaculture")
+      if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+      out_file <- file.path(out_dir, p0_aquaculture_config[["data_file_in_name"]])
+      sb_initialize_and_download(
+        sb_id = p0_sbitem_wu_aquaculture,
+        names = p0_aquaculture_config[["data_file_in_name"]],
+        destinations = out_file
+      )
+    },
+    format = "file"
+  ),
+
   ###### HUC12 -> IWAAS hydrologic region crosswalk (for summaries) ######
   tar_target(
     p1_crosswalk_csv,
