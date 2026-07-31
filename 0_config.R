@@ -156,7 +156,14 @@ p0_targets <- list(
         ),
       )
   ),
-  
+  # Sectors that get a second, calendar-year-2020 map and summary alongside
+  # their configured multi-year average
+  tar_target(
+    p0_avg_2020_config_tbl,
+    p0_data_config_tbl |>
+      filter(map_start_year < 2020, map_end_year >= 2020)
+  ),
+
   # Visual parameters
   tar_target(p0_conus_proj, "EPSG:5070"),
   
@@ -241,6 +248,13 @@ p0_targets <- list(
         state_border_linewidth = ifelse(grepl("te", var), 0.25, 0.7),
         shadow_color = ifelse(grepl("te", var), "grey70", "grey50")
       )
+  ),
+  # Viz config rows for the avg_2020 branch, in the same order as
+  # p0_avg_2020_config_tbl so the two branch in lockstep
+  tar_target(
+    p0_avg_2020_viz_config_tbl,
+    p0_viz_config_tbl |>
+      filter(var %in% p0_avg_2020_config_tbl[["var"]])
   ),
   tar_target(
     p0_averaged_wu_map_config_tbl,

@@ -32,17 +32,36 @@ munge_wu_data <- function(filepath, years) {
                       wu_mgd = as.double(wu_mgd)) 
 }
 
+#' Years covered by a map or summary
+#'
+#' Sectors are configured with their own averaging window (`map_start_year` to
+#' `map_end_year`). Setting `avg_2020` narrows any window to calendar year 2020
+#' so sectors spanning several years can also be shown on the same single-year
+#' basis as the sectors that only have 2020 data.
+#'
+#' @param years num; the configured year window
+#' @param avg_2020 lgl; if `TRUE`, restrict to calendar year 2020
+#'
+#' @return num; years to aggregate over
+#'
+resolve_wu_years <- function(years, avg_2020) {
+  if (isTRUE(avg_2020)) 2020L else years
+}
+
 #' Average water use data over selected years
 #'
 #' @param filepath file path for raw wide-format water use data
 #' @param years vector of years to which to subset the data before aggregation
-#' @param var abbreviated name of the water use variable - added as a column to 
+#' @param var abbreviated name of the water use variable - added as a column to
 #' the data
+#' @param avg_2020 lgl; if `TRUE`, average calendar year 2020 only rather than
+#' the configured year window
 #'
 #' @return water use data averaged over `years` for each HUC12
-#' 
-average_wu_data <- function(filepath, years, var) {
-  
+#'
+average_wu_data <- function(filepath, years, var, avg_2020) {
+
+  years <- resolve_wu_years(years, avg_2020)
   data <- munge_wu_data(filepath, years)
   
   data |>
@@ -66,10 +85,12 @@ average_wu_data <- function(filepath, years, var) {
 #'
 #' @param filepath file path for wide-format water use data
 #' @param years vector of focal years the average covers
+#' @param avg_2020 lgl; if `TRUE`, report the range for calendar year 2020 only
 #'
 #' @return tibble with one row: `start_ym` and `end_ym` ("YYYY-MM")
 #'
-wu_date_range <- function(filepath, years) {
+wu_date_range <- function(filepath, years, avg_2020) {
+  years <- resolve_wu_years(years, avg_2020)
   ym <- tidytable::fread(filepath, header = TRUE, select = "year_month")[["year_month"]]
   ym <- ym[substr(ym, 1, 4) %in% years]
   tibble::tibble(start_ym = min(ym), end_ym = max(ym))
@@ -119,13 +140,18 @@ munge_sb_monthly_wu_data <- function(in_csv, year, out_dir, out_file) {
 #' @param crosswalk tibble; HUC12 -> region crosswalk (HUC12, Region, Region_nam,
 #' AggRegion, AggRegion_nam)
 #' @param out_dir chr; output directory path
+#' @param avg_2020 lgl; if `TRUE`, `averaged` covers calendar year 2020 only -
+#' written to `{var}_by_region_2020.csv` so it sits alongside the full-window
+#' summary rather than overwriting it
 #'
-#' @return chr; path to `{var}_by_region.csv`
+#' @return chr; path to `{var}_by_region.csv` (or `{var}_by_region_2020.csv`)
 #'
-summarize_by_region <- function(averaged, data_config_tbl, crosswalk, out_dir) {
+summarize_by_region <- function(averaged, data_config_tbl, crosswalk, out_dir,
+                                avg_2020) {
   if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
   wu_var <- data_config_tbl[["var"]]
-  out_path <- file.path(out_dir, paste0(wu_var, "_by_region.csv"))
+  suffix <- if (isTRUE(avg_2020)) "_by_region_2020.csv" else "_by_region.csv"
+  out_path <- file.path(out_dir, paste0(wu_var, suffix))
 
   averaged <- as_tibble(averaged)
   national <- sum(averaged[["mean_value"]], na.rm = TRUE)
@@ -146,7 +172,7 @@ summarize_by_region <- function(averaged, data_config_tbl, crosswalk, out_dir) {
       across(ends_with("_mgd"), \(x) round(x, 3)),
       var = wu_var,
       wu_cat = data_config_tbl[["wu_cat"]],
-      year = data_config_tbl[["map_start_year"]],
+      year = if (isTRUE(avg_2020)) 2020L else data_config_tbl[["map_start_year"]],
       units = data_config_tbl[["units"]]
     ) |>
     relocate(var, wu_cat, year, units, Region, Region_nam,
@@ -160,11 +186,16 @@ summarize_by_region <- function(averaged, data_config_tbl, crosswalk, out_dir) {
 #' National monthly water-use totals from a wide csv
 #'
 #' @param filepath chr; wide-format csv (year_month x HUC12)
+#' @param years num; optional years to keep before averaging across years
 #'
 #' @return data.frame; `month` (1-12) and `national_mgd`
 #'
-national_monthly_totals <- function(filepath) {
+national_monthly_totals <- function(filepath, years = NULL) {
   d <- as.data.frame(tidytable::fread(filepath, header = TRUE))
+  if (!is.null(years)) {
+    keep <- substr(d[["year_month"]], 1, 4) %in% as.character(years)
+    d <- d[keep, , drop = FALSE]
+  }
   hucs <- setdiff(names(d), "year_month")
   data.frame(month = as.integer(substr(d$year_month, 6, 7)),
              national_mgd = rowSums(d[hucs], na.rm = TRUE)) |>
@@ -179,12 +210,16 @@ national_monthly_totals <- function(filepath) {
 #' @param crosswalk tibble; HUC12 -> region crosswalk
 #' @param data_config_tbl tibble; full data config table
 #' @param out_dir chr; output directory
+#' @param avg_2020 lgl; if `TRUE`, `averaged` covers calendar year 2020 only -
+#' written to `{cat}_summary_2020.txt` so it sits alongside the full-window
+#' summary rather than overwriting it
 #'
 #' @return chr; path to the written txt
 #'
 build_wu_summary_text <- function(cat, averaged, crosswalk,
-                                  data_config_tbl, out_dir) {
-  
+                                  data_config_tbl, out_dir,
+                                  avg_2020) {
+
   if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
   averaged <- as_tibble(averaged)
   cfg <- filter(data_config_tbl, wu_cat == cat)
@@ -194,9 +229,10 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
   oconus <- averaged[is_oconus, ]
   if (cat == "livestock") averaged <- averaged[!is_oconus, ]
 
-  # formatters
+  # formatters. Shares below 0.1% keep one significant digit rather than
+  # rounding to a bare "0%" 
   mgd <- \(x) format(round(x), big.mark = ",")
-  pct <- \(x) paste0("about ", round(x, 1), "%")
+  pct <- \(x) paste0("about ", ifelse(x >= 0.1, round(x, 1), signif(x, 1)), "%")
 
   # national total per variable + a lookup by role var
   natl <- summarise(averaged, mgd = sum(mean_value, na.rm = TRUE), .by = var)
@@ -225,11 +261,14 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
   wd_path <- file.path(wd_cfg$data_file_out_dir, wd_cfg$data_file_out_name)
   
   yrs <- sort(unique(as.integer(substr(
-    tidytable::fread(wd_path, select = "year_month", 
+    tidytable::fread(wd_path, select = "year_month",
                      header = TRUE)[["year_month"]], 1, 4))))
-  
-  period <- if (length(yrs) == 1) paste0("In ", yrs) else
-    paste0("Averaged over ", min(yrs), "–", max(yrs))
+  yrs <- resolve_wu_years(yrs, avg_2020)
+
+  # Calendar years throughout - PP 1894-D reports water years (Oct-Sep), so its
+  # totals are not directly comparable to these
+  period <- if (length(yrs) == 1) paste0("In calendar year ", yrs) else
+    paste0("Averaged over calendar years ", min(yrs), "–", max(yrs))
 
   lines <- sprintf(
     "%s, about %s mgd of %swater was withdrawn for %s across the lower 48 United States.",
@@ -268,7 +307,8 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
   
   # top-two and bottom month (irrigation / public supply / thermoelectric)
   if (cat %in% c("crop irrigation", "public supply", "thermoelectric")) {
-    m <- arrange(national_monthly_totals(wd_path), desc(national_mgd))
+    m <- arrange(national_monthly_totals(wd_path, years = yrs),
+                 desc(national_mgd))
     lines <- c(lines, sprintf(
       "• %s withdrawals are highest in %s at %s mgd, followed by %s at %s mgd. %s has the lowest at %s mgd.",
       stringr::str_to_sentence(cat),
@@ -319,7 +359,8 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
     }
   }
 
-  out_path <- file.path(out_dir, paste0(gsub(" ", "_", cat), "_summary.txt"))
+  suffix <- if (isTRUE(avg_2020)) "_summary_2020.txt" else "_summary.txt"
+  out_path <- file.path(out_dir, paste0(gsub(" ", "_", cat), suffix))
   writeLines(lines, out_path)
   return(out_path)
 }

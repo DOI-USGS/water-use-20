@@ -135,7 +135,8 @@ p2_targets <- list(
     average_wu_data(
       filepath = p2_wu_data_csvs,
       years = p0_data_config_tbl[["map_start_year"]]:p0_data_config_tbl[["map_end_year"]],
-      var = p0_data_config_tbl[["var"]]),
+      var = p0_data_config_tbl[["var"]],
+      avg_2020 = FALSE),
     pattern = map(p2_wu_data_csvs, p0_data_config_tbl),
     packages = "tidytable"
     ),
@@ -235,7 +236,8 @@ p2_targets <- list(
   tar_target(
     p2_wu_date_ranges,
     wu_date_range(p2_wu_data_csvs,
-                  p0_data_config_tbl[["map_start_year"]]:p0_data_config_tbl[["map_end_year"]]),
+                  p0_data_config_tbl[["map_start_year"]]:p0_data_config_tbl[["map_end_year"]],
+                  avg_2020 = FALSE),
     pattern = map(p2_wu_data_csvs, p0_data_config_tbl)
   ),
 
@@ -253,7 +255,8 @@ p2_targets <- list(
       averaged = p2_averaged_wu,
       data_config_tbl = p0_data_config_tbl,
       crosswalk = p2_huc12_crosswalk,
-      out_dir = p0_processed_wu_data_dir
+      out_dir = p0_processed_wu_data_dir,
+      avg_2020 = FALSE
     ),
     pattern = map(p2_averaged_wu, p0_data_config_tbl),
     format = "file"
@@ -266,14 +269,96 @@ p2_targets <- list(
   tar_target(
     p2_wu_summary_txt,
     {
-      p2_wu_data_csvs 
+      p2_wu_data_csvs
       build_wu_summary_text(cat = p2_wu_categories,
                             averaged = p2_averaged_wu,
                             crosswalk= p2_huc12_crosswalk,
                             data_config_tbl = p0_data_config_tbl,
-                            out_dir= p0_processed_wu_data_dir)
+                            out_dir= p0_processed_wu_data_dir,
+                            avg_2020 = FALSE)
     },
     pattern = map(p2_wu_categories),
+    format = "file"
+  ),
+
+  ##### Calendar-year-2020 variants (avg_2020 = TRUE) #####
+  # Second set of maps and summaries for the sectors configured with a
+  # multi-year average
+  tar_target(
+    p2_wu_data_csvs_2020,
+    {
+      # Make sure the fetch targets have completed
+      p1_irrigation_csvs
+      p1_public_supply_csvs
+      p1_thermoelectric_csvs
+
+      file.path(p0_avg_2020_config_tbl[["data_file_out_dir"]],
+                p0_avg_2020_config_tbl[["data_file_out_name"]])
+    },
+    pattern = map(p0_avg_2020_config_tbl),
+    format = "file"
+  ),
+  tar_target(
+    p2_averaged_wu_2020,
+    average_wu_data(
+      filepath = p2_wu_data_csvs_2020,
+      years = p0_avg_2020_config_tbl[["map_start_year"]]:
+        p0_avg_2020_config_tbl[["map_end_year"]],
+      var = p0_avg_2020_config_tbl[["var"]],
+      avg_2020 = TRUE),
+    pattern = map(p2_wu_data_csvs_2020, p0_avg_2020_config_tbl),
+    packages = "tidytable"
+  ),
+  tar_target(
+    p2_averaged_wu_wide_2020,
+    p2_averaged_wu_2020 |>
+      pivot_wider(id_cols = HUC,
+                  names_from = var,
+                  values_from = mean_value),
+    packages = "tidytable"
+  ),
+  tar_target(
+    p2_averaged_wu_sf_2020,
+    sf::read_sf(p2_huc12_conus_clip_shp) |>
+      dplyr::left_join(p2_averaged_wu_wide_2020)
+  ),
+  tar_target(
+    p2_wu_date_ranges_2020,
+    wu_date_range(p2_wu_data_csvs_2020,
+                  p0_avg_2020_config_tbl[["map_start_year"]]:
+                    p0_avg_2020_config_tbl[["map_end_year"]],
+                  avg_2020 = TRUE),
+    pattern = map(p2_wu_data_csvs_2020, p0_avg_2020_config_tbl)
+  ),
+  # One {var}_by_region_2020.csv per variable
+  tar_target(
+    p2_wu_region_summary_csv_2020,
+    summarize_by_region(
+      averaged = p2_averaged_wu_2020,
+      data_config_tbl = p0_avg_2020_config_tbl,
+      crosswalk = p2_huc12_crosswalk,
+      out_dir = p0_processed_wu_data_dir,
+      avg_2020 = TRUE
+    ),
+    pattern = map(p2_averaged_wu_2020, p0_avg_2020_config_tbl),
+    format = "file"
+  ),
+  tar_target(
+    p2_wu_categories_2020,
+    unique(na.omit(p0_avg_2020_config_tbl[["wu_cat"]]))
+  ),
+  tar_target(
+    p2_wu_summary_txt_2020,
+    {
+      p2_wu_data_csvs_2020
+      build_wu_summary_text(cat = p2_wu_categories_2020,
+                            averaged = p2_averaged_wu_2020,
+                            crosswalk = p2_huc12_crosswalk,
+                            data_config_tbl = p0_avg_2020_config_tbl,
+                            out_dir = p0_processed_wu_data_dir,
+                            avg_2020 = TRUE)
+    },
+    pattern = map(p2_wu_categories_2020),
     format = "file"
   )
 )

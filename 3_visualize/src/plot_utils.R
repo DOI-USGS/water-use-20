@@ -171,13 +171,16 @@ format_date_range <- function(start_ym, end_ym) {
 #' @param usgs_logo_png file path to USGS logo
 #' @param locator_map_png file path to CONUS locator map
 #' @param outfile_template template to use for naming out file
-#' 
+#' @param avg_2020 lgl; if `TRUE`, `data_sf` covers calendar year 2020 only
+#' rather than the configured year window. Only affects the year label in the
+#' output filename - `data_sf` and `date_range` must already be the 2020 ones
+#'
 #' @return file path of final static map image
-#' 
+#'
 build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
                        plotting_config_tbl, conus_sf, inner_borders_sf,
                        usgs_logo_png, locator_map_png, outfile_template,
-                       oconus_map_y_bump) {
+                       oconus_map_y_bump, avg_2020) {
 
   # Generate ggplot map
   map <- generate_map(data_sf = data_sf, 
@@ -349,15 +352,19 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
       color = plotting_config_tbl[["annotation_font_color"]],
       size = plotting_config_tbl[["annotation_font_size"]])
   
+  # Year label for the filename: a single year when the window is one year, or
+  # when avg_2020 narrows it; otherwise "{start}_{end}"
+  start_year <- data_config_tbl[["map_start_year"]]
+  end_year <- data_config_tbl[["map_end_year"]]
+  year_label <- if (isTRUE(avg_2020) || start_year == end_year) {
+    as.character(if (isTRUE(avg_2020)) 2020L else start_year)
+  } else {
+    stringr::str_glue("{start_year}_{end_year}")
+  }
+
   # Save the final image
   ggsave(
-    filename = sprintf(
-      outfile_template, 
-      data_config_tbl[["var"]],
-      ifelse(data_config_tbl[["map_start_year"]] == data_config_tbl[["map_end_year"]],
-             data_config_tbl[["map_start_year"]],
-             stringr::str_glue("{data_config_tbl[['map_start_year']]}_{data_config_tbl[['map_start_year']]}"))
-    ),
+    filename = sprintf(outfile_template, data_config_tbl[["var"]], year_label),
     dev = "png",
     width = plotting_config_tbl[["plot_width"]], 
     height = plotting_config_tbl[["plot_height"]], 
