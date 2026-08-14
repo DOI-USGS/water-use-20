@@ -79,7 +79,7 @@ p2_targets <- list(
     format = "file"
   ),
 
-  ###### Industrial & livestock water use ######
+  ###### Industrial, livestock & mining water use ######
   tar_target(
     p2_industrial_csv,
     {
@@ -109,6 +109,21 @@ p2_targets <- list(
     format = "file"
   ),
 
+  tar_target(
+    p2_mining_csv,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(var == "miwdtot")
+      munge_sb_monthly_wu_data(
+        in_csv = p1_mining_csv,
+        year = data_config_tbl[["map_start_year"]],
+        out_dir = data_config_tbl[["data_file_out_dir"]],
+        out_file = data_config_tbl[["data_file_out_name"]]
+      )
+    },
+    format = "file"
+  ),
+
   ###### Aggregate water use data ######
   # All wu data csvs
   tar_target(
@@ -122,6 +137,7 @@ p2_targets <- list(
       p1_thermoelectric_csvs
       p2_industrial_csv
       p2_livestock_csv
+      p2_mining_csv
 
       # Track all cleaned files
       file.path(p0_data_config_tbl[["data_file_out_dir"]], 
