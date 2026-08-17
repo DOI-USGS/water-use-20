@@ -153,10 +153,10 @@ p0_targets <- list(
           grepl("tot$", var) ~ "total",
           TRUE ~ ""
         ),
-        # show AK + HI insets on the map 
-        # For livestock sector only, currently
+        # show AK + HI insets on the map
+        # For the sectors with OCONUS data: livestock and mining
         include_oconus = case_when(
-          grepl("ls", var) ~ TRUE,
+          grepl("ls|mi", var) ~ TRUE,
           TRUE ~ FALSE
         ),
       )

@@ -355,8 +355,9 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
       mgd(natl_of(v_sal))))
   }
 
-  # livestock: OCONUS areas, listing only those with reported data (one decimal)
-  if (cat == "livestock") {
+  # livestock + mining: OCONUS areas, listing only those with reported data
+  # (one decimal)
+  if (cat %in% c("livestock", "mining")) {
     area_of <- \(h) case_when(
       substr(h, 1, 2) == "19" ~ "Alaska",
       substr(h, 1, 2) == "20" ~ "Hawaii",
@@ -376,7 +377,8 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
       arrange(desc(mgd))
     if (nrow(oc)) {
       lines <- c(lines,
-        sprintf("Livestock withdrawals for OCONUS areas (%s), where reported:",
+        sprintf("%s withdrawals for OCONUS areas (%s), where reported:",
+                stringr::str_to_sentence(cat),
                 if (length(yrs) == 1) yrs else paste0(min(yrs), "–", max(yrs))),
         sprintf("• %s: about %s mgd", oc$area,
                 format(round(oc$mgd, 1), big.mark = ",")))
