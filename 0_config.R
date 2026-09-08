@@ -6,6 +6,7 @@ p0_targets <- list(
   tar_target(p0_sbitem_wu_domestic, "67128380d34eb6a152fc5ba3"),
   tar_target(p0_sbitem_wu_industrial, "6891fd66d4be0267deb7449f"),
   tar_target(p0_sbitem_wu_livestock, "66e47b09d34e1cc1f894ed22"),
+  tar_target(p0_sbitem_wu_mining, "68a8ca58d4be0263357942d7"),
   tar_target(p0_sbitem_wu_aquaculture, "66e47bcdd34e1cc1f894ed3f"),
   tar_target(p0_sbitem_huc12_crosswalk, "66833671d34e57e93663d8a5"),
   tar_target(p0_sbitem_huc12_iwaas, "63cb38b2d34e06fef14f40ad"),
@@ -22,6 +23,8 @@ p0_targets <- list(
       "indwdtot", 
       # Livestock
       "lswdtot",
+      # Mining
+      "miwdtot",
       # Thermoelectric
       "tecufgw", "tecufsw", "tecuftot",
       "tewdfgw", "tewdfsw", "tewdftot", "tewdssw", 
@@ -64,6 +67,7 @@ p0_targets <- list(
           grepl("dom", var) ~ "domestic",
           grepl("ind", var) ~ "industrial",
           grepl("ls", var) ~ "livestock",
+          grepl("mi", var) ~ "mining",
           TRUE ~ NA
         ),
         wu_type = case_when(
@@ -91,6 +95,7 @@ p0_targets <- list(
           var == "domwdotot" ~ "IWASS_wbd_huc12_outdoor.csv",
           var == "indwdtot" ~ "in_huc12b_tot_2020_mgd.csv",
           var == "lswdtot" ~ "li_huc12b_tot_2022_mgd.csv",
+          var == "miwdtot" ~ "mi_huc12b_tot_2020_mgd.csv",
           # Fetched from NWDC web services and reshaped to wide year_month x HUC12
           grepl("irr", var) ~ stringr::str_glue(
             "{var}_{data_companion_model}_wide.csv"
@@ -148,10 +153,10 @@ p0_targets <- list(
           grepl("tot$", var) ~ "total",
           TRUE ~ ""
         ),
-        # show AK + HI insets on the map 
-        # For livestock sector only, currently
+        # show AK + HI insets on the map
+        # For the sectors with OCONUS data: livestock and mining
         include_oconus = case_when(
-          grepl("ls", var) ~ TRUE,
+          grepl("ls|mi", var) ~ TRUE,
           TRUE ~ FALSE
         ),
       )
@@ -187,7 +192,8 @@ p0_targets <- list(
          "dom" = list("#e8e3f2", "#2c1e42"),
          "ind" = list("#d2d5d4", "#212423"),
          "ls" = list("#e5eadf", "#3f4b30"),
-         "aq" = list("#c6dedd", "#244242"))
+         "aq" = list("#c6dedd", "#244242"),
+         "mi" = list("#f5e7d3", "#342109"))
   ),
   # Standalone config for aquaculture: annual, state-level data
   tar_target(
@@ -232,7 +238,7 @@ p0_targets <- list(
         pal_scico_begin = NA,
         pal_scico_end = NA,
         pal_custom = case_when(
-          grepl("ps|te|irr|dom|ind|ls", var) ~ TRUE,
+          grepl("ps|te|irr|dom|ind|ls|mi", var) ~ TRUE,
           TRUE ~ NA
         ),
         pal_custom_colors = case_when(
@@ -242,11 +248,13 @@ p0_targets <- list(
           grepl("dom", var) ~ p0_viz_custom_palettes["dom"],
           grepl("ind", var) ~ p0_viz_custom_palettes["ind"],
           grepl("ls", var) ~ p0_viz_custom_palettes["ls"],
+          grepl("mi", var) ~ p0_viz_custom_palettes["mi"],
           TRUE ~ NA
         ),
-        state_border_color = ifelse(grepl("te", var), "grey60", "white"),
-        state_border_linewidth = ifelse(grepl("te", var), 0.25, 0.7),
-        shadow_color = ifelse(grepl("te", var), "grey70", "grey50")
+        # thin grey state lines for the sparse sectors (thermoelectric, mining)
+        state_border_color = ifelse(grepl("te|mi", var), "grey60", "white"),
+        state_border_linewidth = ifelse(grepl("te|mi", var), 0.35, 0.7),
+        shadow_color = ifelse(grepl("te|mi", var), "grey70", "grey50")
       )
   ),
   # Viz config rows for the avg_2020 branch, in the same order as

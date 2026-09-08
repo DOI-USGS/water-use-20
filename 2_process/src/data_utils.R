@@ -99,7 +99,7 @@ wu_date_range <- function(filepath, years, avg_2020) {
 #' Munge a ScienceBase monthly water use csv to wide format
 #'
 #' Reshape  monthly csv into the wide `year_month` x HUC12 layout the processing targets
-#' expect. Handles the industrial and livestock HUC12b files.
+#' expect. Handles the industrial, livestock, and mining HUC12b files.
 #'
 #' @param in_csv chr; filepath to the monthly csv
 #' @param year num; data year (used to build the `year_month` values)
@@ -112,16 +112,40 @@ munge_sb_monthly_wu_data <- function(in_csv, year, out_dir, out_file) {
   if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
   out_filepath <- file.path(out_dir, out_file)
 
-  readr::read_csv(in_csv, show_col_types = FALSE) |>
-    dplyr::rename_with(\(nm) "huc12", .cols = dplyr::matches("^huc12$")) |>
+  wu_data <- readr::read_csv(in_csv, show_col_types = FALSE)
+
+  huc_col <- grep("^huc12b?$", names(wu_data), ignore.case = TRUE, value = TRUE)
+  if (length(huc_col) != 1) {
+    cli::cli_abort(c(
+      "Expected exactly one HUC12 column in {.file {in_csv}}, found {length(huc_col)}.",
+      "i" = "Looked for {.field huc12} or {.field huc12b}, case-insensitively."
+    ))
+  }
+  wu_data <- dplyr::rename(wu_data, huc12 = dplyr::all_of(huc_col))
+
+  # monthly point-estimate columns, in calendar order. Named exactly rather than
+  # pattern-matched so the percentile columns (P05_MONTH_1, ...) are excluded
+  month_cols <- if (all(month.abb %in% names(wu_data))) {
+    month.abb
+  } else {
+    paste0("MONTH_", 1:12)
+  }
+  if (!all(month_cols %in% names(wu_data))) {
+    cli::cli_abort(c(
+      "Could not find the 12 monthly columns in {.file {in_csv}}.",
+      "i" = "Expected {.field Jan}..{.field Dec} or {.field MONTH_1}..{.field MONTH_12}."
+    ))
+  }
+
+  wu_data |>
     dplyr::mutate(huc12 = stringr::str_pad(as.character(huc12), 12,
                                            side = "left", pad = "0")) |>
-    dplyr::select(huc12, dplyr::all_of(month.abb)) |>
+    dplyr::select(huc12, dplyr::all_of(month_cols)) |>
     # a few HUC12s are duplicated in the source; keep one row per HUC12
     dplyr::distinct(huc12, .keep_all = TRUE) |>
     tidyr::pivot_longer(cols = -huc12, names_to = "month", values_to = "wd") |>
     dplyr::mutate(year_month = stringr::str_glue(
-      "{year}-{stringr::str_pad(match(month, month.abb), 2, 'left', '0')}")) |>
+      "{year}-{stringr::str_pad(match(month, month_cols), 2, 'left', '0')}")) |>
     tidyr::pivot_wider(id_cols = year_month, names_from = huc12,
                        values_from = wd) |>
     readr::write_csv(file = out_filepath)
@@ -331,8 +355,9 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
       mgd(natl_of(v_sal))))
   }
 
-  # livestock: OCONUS areas, listing only those with reported data (one decimal)
-  if (cat == "livestock") {
+  # livestock + mining: OCONUS areas, listing only those with reported data
+  # (one decimal)
+  if (cat %in% c("livestock", "mining")) {
     area_of <- \(h) case_when(
       substr(h, 1, 2) == "19" ~ "Alaska",
       substr(h, 1, 2) == "20" ~ "Hawaii",
@@ -352,7 +377,8 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
       arrange(desc(mgd))
     if (nrow(oc)) {
       lines <- c(lines,
-        sprintf("Livestock withdrawals for OCONUS areas (%s), where reported:",
+        sprintf("%s withdrawals for OCONUS areas (%s), where reported:",
+                stringr::str_to_sentence(cat),
                 if (length(yrs) == 1) yrs else paste0(min(yrs), "–", max(yrs))),
         sprintf("• %s: about %s mgd", oc$area,
                 format(round(oc$mgd, 1), big.mark = ",")))

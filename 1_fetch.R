@@ -106,7 +106,7 @@ p1_targets <- list(
     format = "file"
   ),
 
-  ###### Industrial & livestock withdrawals ######
+  ###### Industrial, livestock & mining withdrawals ######
   # HUC12b monthly csvs from ScienceBase; munged to wide in 2_process
   tar_target(
     p1_industrial_csv,
@@ -116,6 +116,39 @@ p1_targets <- list(
   tar_target(
     p1_livestock_csv,
     download_sb_file(p0_sbitem_wu_livestock, p0_data_config_tbl, "lswdtot"),
+    format = "file"
+  ),
+  # Mining zip 
+  tar_target(
+    p1_mining_data_zip,
+    {
+      sb_filename <- "mi_huc12b_2020_mgd_outputs.zip"
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(var == "miwdtot")
+      out_dir <- data_config_tbl[["data_file_in_dir"]]
+      if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+      out_file <- file.path(out_dir, sb_filename)
+      sb_initialize_and_download(
+        sb_id = p0_sbitem_wu_mining,
+        names = sb_filename,
+        destinations = out_file
+      )
+      return(out_file)
+    },
+    format = "file"
+  ),
+  tar_target(
+    p1_mining_csv,
+    {
+      data_config_tbl <- p0_data_config_tbl |>
+        dplyr::filter(var == "miwdtot")
+      unzip_files(
+        zip_files = p1_mining_data_zip,
+        path_out = data_config_tbl[["data_file_in_dir"]],
+        unzip_file_pattern = data_config_tbl[["data_file_in_name"]],
+        file_out_pattern = data_config_tbl[["data_file_in_name"]]
+      )
+    },
     format = "file"
   ),
 
