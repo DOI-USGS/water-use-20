@@ -1,4 +1,5 @@
 library(targets)
+library(tarchetypes)
 
 tar_option_set(packages = c("cli",
                             "sbtools",
@@ -27,4 +28,6 @@ source("2_process.R")
 source("3_visualize.R")
 
 # Combined list of target outputs
-c(p0_targets, p1_targets, p2_targets, p3_targets)
+c(p0_targets, p1_targets, 
+  p1_historic_data_fetch, p1_historic_combined_df,
+  p2_targets, p3_targets)

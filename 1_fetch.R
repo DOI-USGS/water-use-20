@@ -168,44 +168,6 @@ p1_targets <- list(
     format = "file"
   ),
   
-  ###### Historic water use 1985-2015 ######
-  tarchetypes::tar_map(
-    values = tibble::tibble(
-      years = p0_sbitems_historic_tbl$year,
-      sbitems = p0_sbitems_historic_tbl$sbitem,
-      sbitem_filenames = "all_data_parquet_format.zip"),
-    # Download from SB
-    tar_target(
-      p1_historic_parquet_zip,
-      {
-        out_dir <- file.path(p0_fetched_data_dir, years)
-        if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
-        out_file <- file.path(out_dir, sbitem_filenames)
-        sb_initialize_and_download(
-          sb_id = sbitems,
-          names = sbitem_filenames,
-          destinations = out_file
-        )
-        return(out_file)
-      },
-      format = "file"),
-    # unzip
-    tar_target(
-      p1_historic_parquet,
-      {
-        unzip(p1_historic_parquet_zip, exdir = dirname(p1_historic_parquet_zip))
-        return(sprintf("1_fetch/out/%s/all_data_parquet_format/%s-Revised-HUC8.parquet", years, years))
-      },
-      format = "file"
-    ),
-    # read parquet
-    tar_target(
-      p1_historic_df,
-      arrow::read_parquet(p1_historic_parquet)
-    ),
-    names = years
-  ),
-  
   ###### HUC12 -> IWAAS hydrologic region crosswalk (for summaries) ######
   tar_target(
     p1_crosswalk_csv,
@@ -429,3 +391,51 @@ p1_targets <- list(
   )
   
 )
+
+############ historic 1985-2015 data - pattern: split and combine
+###### Historic water use 1985-2015 ######
+p1_historic_data_fetch <- 
+  tarchetypes::tar_map(
+    values = tibble::tibble(
+      years = p0_sbitems_historic_tbl$year,
+      sbitems = p0_sbitems_historic_tbl$sbitem,
+      sbitem_filenames = "all_data_parquet_format.zip"),
+    # Download from SB
+    tar_target(
+      p1_historic_parquet_zip,
+      {
+        out_dir <- file.path(p0_fetched_data_dir, years)
+        if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+        out_file <- file.path(out_dir, sbitem_filenames)
+        sb_initialize_and_download(
+          sb_id = sbitems,
+          names = sbitem_filenames,
+          destinations = out_file
+        )
+        return(out_file)
+      },
+      format = "file"),
+    # unzip
+    tar_target(
+      p1_historic_parquet,
+      {
+        unzip(p1_historic_parquet_zip, exdir = dirname(p1_historic_parquet_zip))
+        return(sprintf("1_fetch/out/%s/all_data_parquet_format/%s-Revised-HUC8.parquet", years, years))
+      },
+      format = "file"
+    ),
+    # read parquet
+    tar_target(
+      p1_historic_df,
+      arrow::read_parquet(p1_historic_parquet)
+    ),
+    names = years,
+    unlist = FALSE
+  )
+
+p1_historic_combined_df <- 
+  tar_combine(
+    p1_historic_raw_df,
+    p1_historic_data_fetch[["p1_historic_df"]],
+    command = dplyr::bind_rows(!!!.x)
+  )
