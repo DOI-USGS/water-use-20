@@ -14,7 +14,8 @@ tar_option_set(packages = c("cli",
                             "cowplot",
                             "grDevices",
                             "systemfonts",
-                            "ggfx"))
+                            "ggfx",
+                            "arrow"))
 
 # Also requires system installation of mapshaper
 # https://github.com/mbloch/mapshaper
