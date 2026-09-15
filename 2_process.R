@@ -376,5 +376,48 @@ p2_targets <- list(
     },
     pattern = map(p2_wu_categories_2020),
     format = "file"
+  ),
+
+  ##### 2020 Total Water Use (summed across categories, excl. aquaculture) #####
+  tar_target(
+    p2_total_wu_wide,
+    build_total_wu_wide(
+      averaged_wide = p2_averaged_wu_wide,
+      averaged_wide_2020 = p2_averaged_wu_wide_2020,
+      vars_tbl = p0_total_wu_vars_tbl,
+      total_var = p0_total_wu_config[["var"]]
+    )
+  ),
+  tar_target(
+    p2_total_wu_oconus_sf,
+    build_oconus_wu_sf(
+      huc12_shp = p2_huc12_oconus_simp_shp,
+      averaged_wide = p2_total_wu_wide,
+      land_sf = p2_oconus_sf,
+      oconus_lift_frac = p0_oconus_lift_frac,
+      alaska_lift_frac = p0_alaska_lift_frac
+    )
+  ),
+  tar_target(
+    p2_total_wu_region_summary_csv,
+    summarize_by_region(
+      averaged = p2_total_wu_wide |>
+        dplyr::rename(mean_value = dplyr::all_of(p0_total_wu_config[["var"]])),
+      data_config_tbl = p0_total_wu_config,
+      crosswalk = p2_huc12_crosswalk,
+      out_dir = p0_processed_wu_data_dir,
+      avg_2020 = FALSE
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p2_total_wu_summary_txt,
+    build_total_wu_summary_text(
+      total_wide = p2_total_wu_wide,
+      crosswalk = p2_huc12_crosswalk,
+      config = p0_total_wu_config,
+      out_dir = p0_processed_wu_data_dir
+    ),
+    format = "file"
   )
 )
