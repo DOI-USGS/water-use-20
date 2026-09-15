@@ -1,5 +1,18 @@
 # source("0_config/src/authentication_helpers.R")
 
+########## Historical data
+p0_sbitems_historic_tbl <- 
+  tibble::tribble(
+    ~year, ~sbitem,
+    1985, "683e0ac1d4be0234870fcaf1",
+    1990, "683e0ac1d4be0234870fcaf4",
+    1995, "683e0ac1d4be0234870fcaf6",
+    2000, "683e0ac2d4be0234870fcaf8",
+    2005, "683e0ac2d4be0234870fcafa",
+    2010, "683e0ac3d4be0234870fcafc",
+    2015, "683e0ac3d4be0234870fcafe"
+  )
+
 p0_targets <- list(
   
   # Set ScienceBase item IDs
@@ -168,8 +181,9 @@ p0_targets <- list(
     p0_data_config_tbl |>
       filter(map_start_year < 2020, map_end_year >= 2020)
   ),
+  
 
-  # Visual parameters
+  ########## Visual parameters
   tar_target(p0_conus_proj, "EPSG:5070"),
   
   # OCONUS map layout knobs (when include_oconus = TRUE)
