@@ -1,6 +1,7 @@
 source("2_process/src/spatial_utils.R")
 source("2_process/src/dom_data_utils.R")
 source("2_process/src/data_utils.R")
+source("2_process/src/sankey_data_utils.R")
 
 p2_targets <- list(
   ##### Spatial data processing #####
@@ -419,5 +420,24 @@ p2_targets <- list(
       out_dir = p0_processed_wu_data_dir
     ),
     format = "file"
+  ),
+
+  ##### Source/use Sankey 2020 #####
+  tar_target(
+    p2_sankey_flows_tbl,
+    build_sankey_flows(
+      flows_config = p0_sankey_flows_config,
+      averaged_wide = p2_averaged_wu_wide,
+      averaged_wide_2020 = p2_averaged_wu_wide_2020,
+      raw_csvs = list(
+        industrial_gw_csv = p1_industrial_gw_csv,
+        industrial_sw_csv = p1_industrial_sw_csv,
+        mining_gw_csv = p1_mining_gw_csv,
+        mining_sw_csv = p1_mining_sw_csv,
+        livestock_gw_csv = p1_livestock_gw_csv,
+        livestock_sw_csv = p1_livestock_sw_csv,
+        aquaculture_2018_csv = p1_aquaculture_2018_csv
+      )
+    )
   )
 )

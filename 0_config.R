@@ -355,5 +355,76 @@ p0_targets <- list(
     p0_usgs_logo_png,
     "3_visualize/in/usgs_logo_black_for_4800_2700.png",
     format = "file"
+  ),
+
+  ##### Source/use Sankey (2020, blended across categories) #####
+  tar_target(
+    p0_sankey_flows_config,
+    tibble::tribble(
+      ~category,        ~source,          ~table,                 ~column,
+      "Public supply",  "Groundwater",    "wide_2020",            "pswdgw",
+      "Public supply",  "Surface water",  "wide_2020",            "pswdsw",
+      "Industrial",      "Groundwater",   "industrial_gw_csv",    "Annual_GW",
+      "Industrial",      "Surface water", "industrial_sw_csv",    "Annual_SW",
+      "Irrigation",      "Groundwater",   "wide",                 "irrwdgw",
+      "Irrigation",      "Surface water", "wide",                 "irrwdsw",
+      "Thermoelectric",  "Groundwater",   "wide_2020",            "tewdfgw",
+      "Thermoelectric",  "Surface water", "wide_2020",            "tewdfsw",
+      "Mining",          "Groundwater",   "mining_gw_csv",        "ANNUAL",
+      "Mining",          "Surface water", "mining_sw_csv",        "ANNUAL",
+      "Livestock",       "Groundwater",   "livestock_gw_csv",     "Annual",
+      "Livestock",       "Surface water", "livestock_sw_csv",     "Annual",
+      "Aquaculture",     "Groundwater",   "aquaculture_2018_csv", "AQ-WGWFr",
+      "Aquaculture",     "Surface water", "aquaculture_2018_csv", "AQ-WSWFr",
+      # Assigning domestic as gw - with caveot written in caption
+      "Domestic*",       "Groundwater",   "wide",                 "domwdtot"
+    )
+  ),
+  # Layout + styling knobs for the Sankey, mirroring
+  # p0_averaged_wu_map_config_tbl's font-naming convention
+  tar_target(
+    p0_sankey_config,
+    tibble(
+      plot_width = 16,
+      plot_height = 9,
+      plot_dpi = 300,
+      margin_cowplot = 0.04,
+      background_color = "#FFFFFF",
+      source_colors = list(c("Surface water" = "#539DD5", "Groundwater" = "#052030")),
+      # node/ribbon layout, as fractions of the grand total (mgd)
+      node_gap_frac = 0.045,
+      sub_gap_frac = 0.002,
+      category_floor_frac = 0.05,
+      text_line_gap_frac = 0.039,
+      # x-position layout (data-space units, not inches)
+      x_source = 0,
+      x_source_edge = 0.35,
+      source_label_gap = 0.19,
+      x_category_edge = 7,
+      detail_bar_gap = 0.6,
+      detail_bar_width = 0.12,
+      detail_value_gap = 0.08,
+      category_label_gap = 0.15,
+      # blank margin left/right of the diagram, as a fraction of its width
+      x_expand_left = 0.1,
+      x_expand_right = 0.12,
+      # vertical placement of the diagram body within the canvas (fractions)
+      body_y = 0.09,
+      body_height = 0.82,
+      plot_font = "Source Sans 3",
+      title_font = paste(plot_font, "Black"),
+      title_font_size = 38,
+      title_font_color = "#000000",
+      annotation_font = paste(plot_font, "Regular"),
+      annotation_font_color = "#000000",
+      name_font_size = 4.4,
+      detail_font_size = 3.5,
+      note_font_size = 15,
+      title_text = "Source and use of water in the United States, 2020",
+      map_note = paste0(
+        "2020 data for public supply, thermoelectric, irrigation, domestic self-supply, industrial, and mining.\n",
+        "Livestock withdrawals are from 2022 and aquaculture from 2018, used as proxies for 2020."
+      )
+    )
   )
 )
