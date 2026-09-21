@@ -113,12 +113,54 @@ p1_targets <- list(
     download_sb_file(p0_sbitem_wu_industrial, p0_data_config_tbl, "indwdtot"),
     format = "file"
   ),
+  # Utilized for sankey viz
+  tar_target(
+    p1_industrial_gw_csv,
+    sb_initialize_and_download(
+      sb_id = p0_sbitem_wu_industrial,
+      names = "in_huc12b_gw_2020_mgd.csv",
+      destinations = file.path(p0_fetched_data_dir, "industrial",
+                               "in_huc12b_gw_2020_mgd.csv")
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p1_industrial_sw_csv,
+    sb_initialize_and_download(
+      sb_id = p0_sbitem_wu_industrial,
+      names = "in_huc12b_sw_2020_mgd.csv",
+      destinations = file.path(p0_fetched_data_dir, "industrial",
+                               "in_huc12b_sw_2020_mgd.csv")
+    ),
+    format = "file"
+  ),
   tar_target(
     p1_livestock_csv,
     download_sb_file(p0_sbitem_wu_livestock, p0_data_config_tbl, "lswdtot"),
     format = "file"
   ),
-  # Mining zip 
+  # gw/sw split, Sankey viz
+  tar_target(
+    p1_livestock_gw_csv,
+    sb_initialize_and_download(
+      sb_id = p0_sbitem_wu_livestock,
+      names = "li_huc12b_gw_2022_mgd.csv",
+      destinations = file.path(p0_fetched_data_dir, "livestock",
+                               "li_huc12b_gw_2022_mgd.csv")
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p1_livestock_sw_csv,
+    sb_initialize_and_download(
+      sb_id = p0_sbitem_wu_livestock,
+      names = "li_huc12b_sw_2022_mgd.csv",
+      destinations = file.path(p0_fetched_data_dir, "livestock",
+                               "li_huc12b_sw_2022_mgd.csv")
+    ),
+    format = "file"
+  ),
+  # Mining zip
   tar_target(
     p1_mining_data_zip,
     {
@@ -151,7 +193,28 @@ p1_targets <- list(
     },
     format = "file"
   ),
-  
+  # gw/sw split, Sankey viz
+  tar_target(
+    p1_mining_gw_csv,
+    unzip_files(
+      zip_files = p1_mining_data_zip,
+      path_out = file.path(p0_fetched_data_dir, "mining"),
+      unzip_file_pattern = "mi_huc12b_gw_fr_2020_mgd.csv",
+      file_out_pattern = "mi_huc12b_gw_fr_2020_mgd.csv"
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p1_mining_sw_csv,
+    unzip_files(
+      zip_files = p1_mining_data_zip,
+      path_out = file.path(p0_fetched_data_dir, "mining"),
+      unzip_file_pattern = "mi_huc12b_sw_fr_2020_mgd.csv",
+      file_out_pattern = "mi_huc12b_sw_fr_2020_mgd.csv"
+    ),
+    format = "file"
+  ),
+
   ###### Aquaculture withdrawals (annual, by state) ######
   tar_target(
     p1_aquaculture_csv,
@@ -167,7 +230,18 @@ p1_targets <- list(
     },
     format = "file"
   ),
-  
+  # 2018 release, Sankey-only proxy for 2020
+  tar_target(
+    p1_aquaculture_2018_csv,
+    sb_initialize_and_download(
+      sb_id = p0_sbitem_wu_aquaculture,
+      names = "Aq_State_2018_MGD.csv",
+      destinations = file.path(p0_fetched_data_dir, "aquaculture",
+                               "Aq_State_2018_MGD.csv")
+    ),
+    format = "file"
+  ),
+
   ###### HUC12 -> IWAAS hydrologic region crosswalk (for summaries) ######
   tar_target(
     p1_crosswalk_csv,

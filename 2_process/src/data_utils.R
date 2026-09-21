@@ -153,6 +153,77 @@ munge_sb_monthly_wu_data <- function(in_csv, year, out_dir, out_file) {
   return(out_filepath)
 }
 
+#' Sum per-category withdrawals into a single Total Water Use column
+#'
+#' Vars with `map_start_year < 2020` (public supply, thermoelectric) are
+#' multi-year averages in `averaged_wide`, so their 2020 value is pulled from
+#' `averaged_wide_2020` instead; everything else is already single-year.
+#' Missing values are treated as 0 so partial totals still show.
+#'
+#' @param averaged_wide df; per-HUC12 values, wide (HUC + one column per var)
+#' @param averaged_wide_2020 df; same shape, calendar-year-2020-only
+#' @param vars_tbl tibble; config rows for the variables to sum (var,
+#' map_start_year)
+#' @param total_var chr; name to give the summed column
+#'
+#' @return tibble; HUC + one summed column named `total_var`
+#'
+build_total_wu_wide <- function(averaged_wide, averaged_wide_2020, vars_tbl,
+                                total_var) {
+  vars_2020 <- vars_tbl[["var"]][vars_tbl[["map_start_year"]] < 2020]
+  vars_regular <- vars_tbl[["var"]][vars_tbl[["map_start_year"]] >= 2020]
+
+  wide_2020 <- dplyr::select(averaged_wide_2020, HUC, dplyr::all_of(vars_2020))
+  wide_regular <- dplyr::select(averaged_wide, HUC, dplyr::all_of(vars_regular))
+
+  dplyr::full_join(wide_2020, wide_regular, by = "HUC") |>
+    dplyr::mutate(dplyr::across(-HUC, ~ tidyr::replace_na(.x, 0))) |>
+    dplyr::mutate(!!total_var := rowSums(dplyr::across(-HUC))) |>
+    dplyr::select(HUC, dplyr::all_of(total_var))
+}
+
+#' Build a plain-text summary for the Total Water Use map
+#'
+#' @param total_wide tibble; HUC + the summed total column (from
+#' `build_total_wu_wide()`)
+#' @param crosswalk tibble; HUC12 -> region crosswalk
+#' @param config tibble; the total-water-use config row (var, map_note, etc.)
+#' @param out_dir chr; output directory
+#'
+#' @return chr; path to `total_summary.txt`
+#'
+build_total_wu_summary_text <- function(total_wide, crosswalk, config, out_dir) {
+  if (!dir.exists(out_dir)) dir.create(out_dir, recursive = TRUE)
+  wu_var <- config[["var"]]
+  mgd <- \(x) format(round(x), big.mark = ",")
+  pct <- \(x) paste0("about ", ifelse(x >= 0.1, round(x, 1), signif(x, 1)), "%")
+
+  total_wide <- as_tibble(total_wide)
+  national <- sum(total_wide[[wu_var]], na.rm = TRUE)
+
+  reg <- total_wide |>
+    dplyr::left_join(crosswalk, by = c("HUC" = "HUC12")) |>
+    dplyr::filter(!is.na(Region_nam) & Region_nam != "NULL") |>
+    dplyr::summarise(mgd = sum(.data[[wu_var]], na.rm = TRUE), .by = Region_nam) |>
+    dplyr::mutate(pct = 100 * mgd / national) |>
+    dplyr::arrange(dplyr::desc(mgd))
+  lo <- reg[nrow(reg), ]
+
+  lines <- sprintf(
+    "In calendar year 2020, about %s mgd of water was withdrawn across the lower 48 United States, summed across public supply, thermoelectric, irrigation, domestic self-supply, industrial, mining, and livestock.",
+    mgd(national))
+  lines <- c(lines, sprintf(
+    "• The %s hydrologic region withdrew the most at %s (%s mgd), followed by %s at %s (%s mgd). The %s region used the least, with about %s mgd (%s).",
+    reg$Region_nam[1], pct(reg$pct[1]), mgd(reg$mgd[1]),
+    reg$Region_nam[2], pct(reg$pct[2]), mgd(reg$mgd[2]),
+    lo$Region_nam, mgd(lo$mgd), pct(lo$pct)))
+  lines <- c(lines, paste("•", config[["map_note"]]))
+
+  out_path <- file.path(out_dir, "total_summary.txt")
+  writeLines(lines, out_path)
+  return(out_path)
+}
+
 #' Summarize a variable's HUC12 water use by IWAAS hydrologic region
 #'
 #' Joins one variable's per-HUC12 averages to the HUC12 -> region crosswalk and

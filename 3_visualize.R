@@ -1,5 +1,6 @@
 source("3_visualize/src/plot_utils.R")
 source("3_visualize/src/locator_map.R")
+source("3_visualize/src/sankey_utils.R")
 
 p3_targets <- list(
   ##### Conus locator map #####
@@ -128,6 +129,36 @@ p3_targets <- list(
       outfile_template = "3_visualize/out/%s_%s.png",
       oconus_map_y_bump = p0_oconus_map_y_bump,
       avg_2020 = FALSE
+    ),
+    format = "file"
+  ),
+  ##### 2020 Total Water Use map (summed across categories; AK + HI insets) #####
+  tar_target(
+    p3_total_wu_map_png,
+    build_plot(
+      data_sf = p2_total_wu_oconus_sf,
+      data_config_tbl = p0_total_wu_config,
+      viz_config_tbl = p0_total_wu_config,
+      date_range = tibble::tibble(start_ym = "2020-01", end_ym = "2020-12"),
+      plotting_config_tbl = p0_total_wu_map_config_tbl,
+      conus_sf = p2_oconus_sf,
+      inner_borders_sf = p2_oconus_borders_sf,
+      usgs_logo_png = p0_usgs_logo_png,
+      locator_map_png = p3_oconus_locator_png,
+      outfile_template = "3_visualize/out/%s_%s.png",
+      oconus_map_y_bump = p0_oconus_map_y_bump,
+      avg_2020 = FALSE,
+      title_x_offset = -0.01
+    ),
+    format = "file"
+  ),
+  ##### Source/use Sankey (2020, blended across categories) #####
+  tar_target(
+    p3_sankey_source_use_png,
+    build_sankey_page(
+      flows = p2_sankey_flows_tbl,
+      config = p0_sankey_config,
+      out_file = "3_visualize/out/sankey_source_use_2020.png"
     ),
     format = "file"
   )

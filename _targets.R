@@ -16,7 +16,8 @@ tar_option_set(packages = c("cli",
                             "grDevices",
                             "systemfonts",
                             "ggfx",
-                            "arrow"))
+                            "arrow",
+                            "tidytable"))
 
 # Also requires system installation of mapshaper
 # https://github.com/mbloch/mapshaper

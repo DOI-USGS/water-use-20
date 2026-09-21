@@ -180,7 +180,7 @@ format_date_range <- function(start_ym, end_ym) {
 build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
                        plotting_config_tbl, conus_sf, inner_borders_sf,
                        usgs_logo_png, locator_map_png, outfile_template,
-                       oconus_map_y_bump, avg_2020) {
+                       oconus_map_y_bump, avg_2020, title_x_offset = 0) {
 
   # Generate ggplot map
   map <- generate_map(data_sf = data_sf, 
@@ -287,7 +287,7 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
           data_config_tbl[["display_subtitle_location"]],
           data_config_tbl[["display_subtitle_source"]])
       ),
-      x = width_title/(plotting_config_tbl[["plot_dpi"]]*plotting_config_tbl[["plot_width"]]) + margin_cowplot,
+      x = width_title/(plotting_config_tbl[["plot_dpi"]]*plotting_config_tbl[["plot_width"]]) + margin_cowplot + title_x_offset,
       y = 1 - margin_cowplot,
       hjust = c(1, 0),
       vjust = 1,
