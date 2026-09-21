@@ -248,7 +248,7 @@ p0_targets <- list(
     ) |>
       # annual state data - replaces "monthly...by HUC12"
       mutate(map_note = stringr::str_glue(
-        "Modeled annual state-level estimates for {map_start_year}"))
+        "Estimated annual state-level estimates for {map_start_year}"))
   ),
   # Standalone config for the 2020 Total Water Use map: a derived sum, not a raw fetched variable
   tar_target(
