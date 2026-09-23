@@ -31,3 +31,86 @@ build_wu_timeseries <- function(historic, codes_config, flows_2020, states) {
     dplyr::bind_rows(historic_tbl) |>
     dplyr::arrange(category, year, source)
 }
+
+#' Write the data behind one time series chart
+#'
+#' @param data tibble; `p2_timeseries_tbl` or a subset
+#' @param fill_col chr; column the chart stacks by ("source" or "category")
+#' @param out_file chr; output csv path
+#'
+#' @return chr; `out_file` (year, one column per `fill_col` value, total; Mgal/d)
+#'
+write_timeseries_csv <- function(data, fill_col, out_file) {
+  tibble::as_tibble(data) |>
+    summarise(value = sum(value), .by = c(year, all_of(fill_col))) |>
+    pivot_wider(names_from = all_of(fill_col), values_from = value) |>
+    mutate(total = rowSums(across(-year), na.rm = TRUE),
+           across(-year, \(x) round(x, 1))) |>
+    arrange(year) |>
+    readr::write_csv(out_file)
+
+  return(out_file)
+}
+
+#' Build a plain-text summary for one time series chart
+#'
+#' 1985-2015 trend and 2020 are reported separately, since 2020 uses modeled
+#' estimates.
+#'
+#' @param data tibble; `p2_timeseries_tbl` or a subset
+#' @param label chr; what is summarized, e.g. "Irrigation" or "Total"
+#' @param fill_col chr; column the chart stacks by ("source" or "category")
+#' @param years num; the chart's years
+#' @param out_file chr; output txt path
+#'
+#' @return chr; `out_file`
+#'
+build_timeseries_summary_text <- function(data, label, fill_col, years, out_file) {
+  mgd <- \(x) format(round(x), big.mark = ",")
+  data <- tibble::as_tibble(data)
+
+  by_year <- data |> summarise(value = sum(value), .by = year) |> arrange(year)
+  hist <- filter(by_year, year < 2020)
+  first <- hist[1, ]
+  last <- hist[nrow(hist), ]
+  peak <- hist[which.max(hist$value), ]
+  change <- round(100 * (last$value - first$value) / first$value)
+
+  lines <- sprintf(
+    "From %s to %s, %s withdrawals peaked in %s at about %s Mgal/d and were about %s Mgal/d in %s (%s%% from %s).",
+    first$year, last$year, tolower(label), peak$year, mgd(peak$value), mgd(last$value),
+    last$year, sprintf("%+d", change), first$year)
+  lines <- c(lines, sprintf(
+    "• In 2020, withdrawals were about %s Mgal/d. 2020 values are modeled estimates, so the change from %s partly reflects different methods.",
+    mgd(by_year$value[by_year$year == 2020]), last$year))
+
+  # share of groundwater (category charts) or of the two largest categories (total)
+  share_of <- \(y, keep) {
+    d <- filter(data, year == y)
+    round(100 * sum(d$value[d[[fill_col]] %in% keep]) / sum(d$value))
+  }
+  if (fill_col == "source") {
+    lines <- c(lines, sprintf(
+      "• Groundwater supplied about %s%% of withdrawals in %s, %s%% in %s, and %s%% in 2020%s.",
+      share_of(first$year, "Groundwater"), first$year, share_of(last$year, "Groundwater"),
+      last$year, share_of(2020, "Groundwater"),
+      if (label == "Domestic") " (2020 domestic assumed groundwater)" else ""))
+  } else {
+    top <- data |>
+      filter(year == 2020) |>
+      summarise(value = sum(value), .by = all_of(fill_col)) |>
+      arrange(desc(value)) |>
+      pull(1)
+    top <- top[1:2]
+    lines <- c(lines, sprintf(
+      "• %s and %s made up about %s%% of withdrawals in %s and %s%% in 2020.",
+      top[1], tolower(top[2]), share_of(first$year, top), first$year, share_of(2020, top)))
+  }
+
+  missing <- setdiff(years, by_year$year)
+  if (length(missing)) lines <- c(lines, sprintf(
+    "• Not reported separately in %s.", paste(missing, collapse = ", ")))
+
+  writeLines(lines, out_file)
+  return(out_file)
+}

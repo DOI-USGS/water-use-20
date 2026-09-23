@@ -525,5 +525,51 @@ p2_targets <- list(
   tar_target(
     p2_timeseries_categories,
     unique(p2_timeseries_tbl[["category"]])
+  ),
+  # Per-chart data csv, one branch per category
+  tar_target(
+    p2_timeseries_category_csvs,
+    write_timeseries_csv(
+      data = filter(p2_timeseries_tbl, category == p2_timeseries_categories),
+      fill_col = "source",
+      out_file = file.path(p0_processed_wu_data_dir, stringr::str_glue(
+        "timeseries_{gsub(' ', '_', tolower(p2_timeseries_categories))}_1985_2020.csv"))
+    ),
+    pattern = map(p2_timeseries_categories),
+    format = "file"
+  ),
+  # Per-chart text summary, one branch per category
+  tar_target(
+    p2_timeseries_category_summary_txts,
+    build_timeseries_summary_text(
+      data = filter(p2_timeseries_tbl, category == p2_timeseries_categories),
+      label = p2_timeseries_categories,
+      fill_col = "source",
+      years = p0_timeseries_config[["years"]][[1]],
+      out_file = file.path(p0_processed_wu_data_dir, stringr::str_glue(
+        "timeseries_{gsub(' ', '_', tolower(p2_timeseries_categories))}_summary.txt"))
+    ),
+    pattern = map(p2_timeseries_categories),
+    format = "file"
+  ),
+  tar_target(
+    p2_timeseries_total_csv,
+    write_timeseries_csv(
+      data = p2_timeseries_tbl,
+      fill_col = "category",
+      out_file = file.path(p0_processed_wu_data_dir, "timeseries_total_1985_2020.csv")
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p2_timeseries_total_summary_txt,
+    build_timeseries_summary_text(
+      data = p2_timeseries_tbl,
+      label = "Total",
+      fill_col = "category",
+      years = p0_timeseries_config[["years"]][[1]],
+      out_file = file.path(p0_processed_wu_data_dir, "timeseries_total_summary.txt")
+    ),
+    format = "file"
   )
 )
