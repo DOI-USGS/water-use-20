@@ -185,12 +185,11 @@ p0_targets <- list(
     p0_data_config_tbl |>
       filter(map_start_year < 2020, map_end_year >= 2020)
   ),
-  # The 7 vars summed into the Total map; map_start_year tells
-  # build_total_wu_wide() which averaged table to pull each from
+  # The 8 vars summed into the Total map; tewdssw added here to keep the fetch targets valid
   tar_target(
     p0_total_wu_vars_tbl,
     p0_data_config_tbl |>
-      filter(include_in_total)
+      filter(include_in_total | var == "tewdssw")
   ),
 
   ########## Visual parameters
@@ -218,7 +217,11 @@ p0_targets <- list(
          "ls" = list("#e5eadf", "#3f4b30"),
          "aq" = list("#c6dedd", "#244242"),
          "mi" = list("#f5e7d3", "#342109"),
-         "tot" = list("#D0E6F2", "#052030"))
+         "tot" = list("#D0E6F2", "#052030"),
+         "totsw" = list("#DDEBF7", "#123F66"),
+         "totgw" = list("#DCE0E8", "#0A1A33"),
+         "totfr" = list("#D8EDEF", "#083B45"),
+         "totsal" = list("#E4E0EE", "#2A2145"))
   ),
   # Standalone config for aquaculture: annual, state-level data
   tar_target(
@@ -275,10 +278,119 @@ p0_targets <- list(
       # is built and adjust if the map is too dark/too light
       breaks = list(c(0.1, 1, 10, 100)),
       map_note = paste0(
-        "2020 data, except livestock (2022, used as a proxy). Excludes ",
-        "aquaculture.\nAK/HI insets reflect livestock and mining only."
-      )
+        "2020 data, except livestock (2022, used as a proxy). Fresh and saline. ",
+        "Excludes aquaculture.\nAK/HI insets reflect livestock and mining only."
+      ),
+      # summary text phrasing
+      summary_water = "water (fresh and saline)",
+      summary_categories = paste0("public supply, thermoelectric, irrigation, ",
+                                  "domestic self-supply, industrial, mining, and livestock")
     )
+  ),
+  # Per-HUC12 components summed into each source/salinity Total map
+  tar_target(
+    p0_total_wu_components_config,
+    tibble::tribble(
+      ~var,       ~category,        ~table,               ~column,
+      # Surface water (fresh + saline)
+      "totwdsw",  "Public supply",  "wide_2020",          "pswdsw",
+      "totwdsw",  "Thermoelectric", "wide_2020",          "tewdfsw",
+      "totwdsw",  "Thermoelectric", "wide_2020",          "tewdssw",
+      "totwdsw",  "Irrigation",     "wide",               "irrwdsw",
+      "totwdsw",  "Industrial",     "industrial_sw_csv",  "Annual_SW",
+      "totwdsw",  "Mining",         "mining_sw_tot_csv",  "ANNUAL",
+      "totwdsw",  "Livestock",      "livestock_sw_csv",   "Annual",
+      # Groundwater (fresh + saline); domestic assumed all groundwater
+      "totwdgw",  "Public supply",  "wide_2020",          "pswdgw",
+      "totwdgw",  "Thermoelectric", "wide_2020",          "tewdfgw",
+      "totwdgw",  "Irrigation",     "wide",               "irrwdgw",
+      "totwdgw",  "Domestic",       "wide",               "domwdtot",
+      "totwdgw",  "Industrial",     "industrial_gw_csv",  "Annual_GW",
+      "totwdgw",  "Mining",         "mining_gw_tot_csv",  "ANNUAL",
+      "totwdgw",  "Livestock",      "livestock_gw_csv",   "Annual",
+      # Freshwater; industrial assumed all fresh
+      "totwdfr",  "Public supply",  "wide_2020",          "pswdtot",
+      "totwdfr",  "Thermoelectric", "wide_2020",          "tewdftot",
+      "totwdfr",  "Irrigation",     "wide",               "irrwdtot",
+      "totwdfr",  "Domestic",       "wide",               "domwdtot",
+      "totwdfr",  "Industrial",     "wide",               "indwdtot",
+      "totwdfr",  "Mining",         "mining_fr_tot_csv",  "ANNUAL",
+      "totwdfr",  "Livestock",      "wide",               "lswdtot",
+      # Saline; only thermoelectric and mining report saline withdrawals
+      "totwdsal", "Thermoelectric", "wide_2020",          "tewdssw",
+      "totwdsal", "Mining",         "mining_sal_tot_csv", "ANNUAL"
+    )
+  ),
+  # Source/salinity Total maps, one row per map; shared styling from p0_total_wu_config
+  tar_target(
+    p0_total_wu_split_config,
+    tibble(
+      var = unique(p0_total_wu_components_config[["var"]])
+    ) |>
+      mutate(
+        wu_cat = case_when(
+          var == "totwdsw" ~ "total surface water",
+          var == "totwdgw" ~ "total groundwater",
+          var == "totwdfr" ~ "total freshwater",
+          var == "totwdsal" ~ "total saline"
+        ),
+        display_name = "Total water use withdrawals",
+        display_subtitle_salinity = case_when(
+          var == "totwdfr" ~ "fresh",
+          var == "totwdsal" ~ "saline",
+          TRUE ~ ""
+        ),
+        display_subtitle_location = "",
+        display_subtitle_source = case_when(
+          var == "totwdsw" ~ "surface water",
+          var == "totwdgw" ~ "groundwater",
+          TRUE ~ ""
+        ),
+        pal_custom_colors = case_when(
+          var == "totwdsw" ~ p0_viz_custom_palettes["totsw"],
+          var == "totwdgw" ~ p0_viz_custom_palettes["totgw"],
+          var == "totwdfr" ~ p0_viz_custom_palettes["totfr"],
+          var == "totwdsal" ~ p0_viz_custom_palettes["totsal"]
+        ),
+        map_note = case_when(
+          var == "totwdsw" ~ paste0(
+            "2020 data, except livestock (2022, used as a proxy). Fresh and saline. ",
+            "Excludes aquaculture and domestic\nself-supply (assumed groundwater). ",
+            "AK/HI insets reflect livestock and mining only."
+          ),
+          var == "totwdgw" ~ paste0(
+            "2020 data, except livestock (2022, used as a proxy). Fresh and saline. ",
+            "Excludes aquaculture. Domestic\nself-supply assumed groundwater. ",
+            "AK/HI insets reflect livestock and mining only."
+          ),
+          var == "totwdfr" ~ paste0(
+            "2020 data, except livestock (2022, used as a proxy). Excludes aquaculture.\n",
+            "Industrial assumed fresh. AK/HI insets reflect livestock and mining only."
+          ),
+          var == "totwdsal" ~ paste0(
+            "2020 data. Thermoelectric (surface water) and mining only.\n",
+            "AK/HI insets reflect mining only."
+          )
+        ),
+        summary_water = case_when(
+          var == "totwdsw" ~ "surface water (fresh and saline)",
+          var == "totwdgw" ~ "groundwater (fresh and saline)",
+          var == "totwdfr" ~ "freshwater",
+          var == "totwdsal" ~ "saline water"
+        ),
+        summary_categories = case_when(
+          var == "totwdsw" ~ paste0("public supply, thermoelectric, irrigation, ",
+                                    "industrial, mining, and livestock"),
+          var %in% c("totwdgw", "totwdfr") ~ paste0("public supply, thermoelectric, irrigation, ",
+                                                    "domestic self-supply, industrial, mining, and livestock"),
+          var == "totwdsal" ~ "thermoelectric and mining"
+        )
+      ) |>
+      dplyr::cross_join(
+        dplyr::select(p0_total_wu_config, map_start_year, map_end_year, units,
+                      include_oconus, shadow_color, state_border_color,
+                      state_border_linewidth, breaks)
+      )
   ),
   ## visual configuration table
   tar_target(
@@ -370,8 +482,11 @@ p0_targets <- list(
       "Irrigation",      "Surface water", "wide",                 "irrwdsw",
       "Thermoelectric",  "Groundwater",   "wide_2020",            "tewdfgw",
       "Thermoelectric",  "Surface water", "wide_2020",            "tewdfsw",
-      "Mining",          "Groundwater",   "mining_gw_csv",        "ANNUAL",
-      "Mining",          "Surface water", "mining_sw_csv",        "ANNUAL",
+      # saline; summed with tewdfsw into one flow
+      "Thermoelectric",  "Surface water", "wide_2020",            "tewdssw",
+      # fresh + saline
+      "Mining",          "Groundwater",   "mining_gw_tot_csv",    "ANNUAL",
+      "Mining",          "Surface water", "mining_sw_tot_csv",    "ANNUAL",
       "Livestock",       "Groundwater",   "livestock_gw_csv",     "Annual",
       "Livestock",       "Surface water", "livestock_sw_csv",     "Annual",
       "Aquaculture",     "Groundwater",   "aquaculture_2018_csv", "AQ-WGWFr",
@@ -424,6 +539,101 @@ p0_targets <- list(
       map_note = paste0(
         "2020 data for public supply, thermoelectric, irrigation, domestic self-supply, industrial, and mining.\n",
         "Livestock withdrawals are from 2022 and aquaculture from 2018, used as proxies for 2020."
+      )
+    )
+  ),
+
+  ##### Water use time series, 1985-2020 (national) #####
+  # Historic category codes -> 2020 categories (excludes commercial; IT replaces IR from 2000)
+  tar_target(
+    p0_timeseries_codes_config,
+    tibble::tribble(
+      ~code, ~category,        ~start_year, ~end_year,
+      "PS",  "Public supply",  1985,        2015,
+      "DO",  "Domestic",       1985,        2015,
+      "IN",  "Industrial",     1985,        2015,
+      "PF",  "Thermoelectric", 1985,        1995,
+      "PG",  "Thermoelectric", 1985,        1995,
+      "PN",  "Thermoelectric", 1985,        1995,
+      "PO",  "Thermoelectric", 2000,        2015,
+      "PC",  "Thermoelectric", 2000,        2015,
+      "MI",  "Mining",         1985,        2015,
+      "LS",  "Livestock",      1985,        1995,
+      "LI",  "Livestock",      2000,        2015,
+      "LA",  "Aquaculture",    1990,        1995,
+      "AQ",  "Aquaculture",    2000,        2015,
+      "IR",  "Irrigation",     1985,        1995,
+      "IT",  "Irrigation",     2000,        2015
+    )
+  ),
+  # Time series layout + styling
+  tar_target(
+    p0_timeseries_config,
+    tibble(
+      plot_width = 16,
+      plot_height = 9,
+      plot_dpi = 300,
+      margin_cowplot = 0.04,
+      background_color = "#FFFFFF",
+      # lower 48 + DC + AK + HI (drops PR and VI)
+      states = list(c(state.abb, "DC")),
+      # shared x-axis years
+      years = list(seq(1985, 2020, by = 5)),
+      # surface water in category charts; mid swatch of each palette
+      category_colors = list(c(
+        "Irrigation" = "#B38C00",
+        "Thermoelectric" = "#7297B6",
+        "Public supply" = "#D57C7C",
+        "Industrial" = "#858E8D",
+        "Aquaculture" = "#569F9F",
+        "Domestic" = "#9F8EB4",
+        "Mining" = "#CE8525",
+        "Livestock" = "#7E9560"
+      )),
+      # total chart, stack order; lightness alternates (L* 42/68) for grayscale contrast
+      total_colors = list(c(
+        "Irrigation" = "#7E5F00",
+        "Thermoelectric" = "#85AACA",
+        "Public supply" = "#9C4A4C",
+        "Industrial" = "#9EA8A7",
+        "Aquaculture" = "#1F6E6E",
+        "Domestic" = "#B09FC5",
+        "Mining" = "#935400",
+        "Livestock" = "#96AE77"
+      )),
+      # groundwater in category charts; 6:1 swatch of each palette
+      category_gw_colors = list(c(
+        "Irrigation" = "#756000",
+        "Thermoelectric" = "#436582",
+        "Public supply" = "#8D5353",
+        # darkened for contrast with surface water
+        "Industrial" = "#3F4545",
+        "Aquaculture" = "#396A6A",
+        "Domestic" = "#4B3F63",
+        "Mining" = "#8E561A",
+        "Livestock" = "#4F6831"
+      )),
+      bar_width = 0.6,
+      # chart body placement (fractions of canvas)
+      body_y = 0.1,
+      body_height = 0.74,
+      plot_font = "Source Sans 3",
+      title_font = paste(plot_font, "Black"),
+      title_font_size = 38,
+      title_font_color = "#000000",
+      units_font = paste(plot_font, "ExtraLight"),
+      units_font_size = 22,
+      axis_font = paste(plot_font, "Regular"),
+      axis_font_size = 18,
+      label_font_size = 4.5,
+      annotation_font = paste(plot_font, "Regular"),
+      annotation_font_color = "#000000",
+      note_font_size = 15,
+      units = "millions of gallons per day",
+      map_note = paste0(
+        "1985-2015: USGS compiled estimates by county; 2020: modeled estimates (livestock 2022 and aquaculture 2018 used as proxies).\n",
+        "Fresh and saline. Lower 48, Alaska and Hawaii. Excludes commercial. Aquaculture is included in livestock in 1985. ",
+        "2020 domestic assumed groundwater."
       )
     )
   )

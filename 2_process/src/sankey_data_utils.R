@@ -2,7 +2,7 @@
 #'
 #' Sums the configured column out of whichever table each row names: "wide"/
 #' "wide_2020" pull from the already-built averaged wide tables, anything
-#' else looks up a raw csv in `raw_csvs`.
+#' else looks up a raw csv in `raw_csvs`. Duplicate category/source rows are summed.
 #'
 #' @param flows_config tibble; `p0_sankey_flows_config` (category, source,
 #' table, column)
@@ -29,5 +29,6 @@ build_sankey_flows <- function(flows_config, averaged_wide, averaged_wide_2020,
       )
     ) |>
     ungroup() |>
-    select(category, source, value)
+    # one flow per category/source
+    summarise(value = sum(value), .by = c(category, source))
 }
