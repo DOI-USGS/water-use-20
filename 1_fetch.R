@@ -193,24 +193,47 @@ p1_targets <- list(
     },
     format = "file"
   ),
-  # gw/sw split, Sankey viz
+  # fresh + saline surface water, Total by source map + Sankey viz
   tar_target(
-    p1_mining_gw_csv,
+    p1_mining_sw_tot_csv,
     unzip_files(
       zip_files = p1_mining_data_zip,
       path_out = file.path(p0_fetched_data_dir, "mining"),
-      unzip_file_pattern = "mi_huc12b_gw_fr_2020_mgd.csv",
-      file_out_pattern = "mi_huc12b_gw_fr_2020_mgd.csv"
+      unzip_file_pattern = "mi_huc12b_sw_tot_2020_mgd.csv",
+      file_out_pattern = "mi_huc12b_sw_tot_2020_mgd.csv"
     ),
     format = "file"
   ),
+  # fresh + saline groundwater, Total by source map + Sankey viz
   tar_target(
-    p1_mining_sw_csv,
+    p1_mining_gw_tot_csv,
     unzip_files(
       zip_files = p1_mining_data_zip,
       path_out = file.path(p0_fetched_data_dir, "mining"),
-      unzip_file_pattern = "mi_huc12b_sw_fr_2020_mgd.csv",
-      file_out_pattern = "mi_huc12b_sw_fr_2020_mgd.csv"
+      unzip_file_pattern = "mi_huc12b_gw_tot_2020_mgd.csv",
+      file_out_pattern = "mi_huc12b_gw_tot_2020_mgd.csv"
+    ),
+    format = "file"
+  ),
+  # freshwater (sw + gw), Total by salinity map
+  tar_target(
+    p1_mining_fr_tot_csv,
+    unzip_files(
+      zip_files = p1_mining_data_zip,
+      path_out = file.path(p0_fetched_data_dir, "mining"),
+      unzip_file_pattern = "mi_huc12b_fr_tot_2020_mgd.csv",
+      file_out_pattern = "mi_huc12b_fr_tot_2020_mgd.csv"
+    ),
+    format = "file"
+  ),
+  # saline (sw + gw), Total by salinity map
+  tar_target(
+    p1_mining_sal_tot_csv,
+    unzip_files(
+      zip_files = p1_mining_data_zip,
+      path_out = file.path(p0_fetched_data_dir, "mining"),
+      unzip_file_pattern = "mi_huc12b_sal_tot_2020_mgd.csv",
+      file_out_pattern = "mi_huc12b_sal_tot_2020_mgd.csv"
     ),
     format = "file"
   ),
@@ -503,13 +526,35 @@ p1_historic_data_fetch <-
       p1_historic_df,
       arrow::read_parquet(p1_historic_parquet)
     ),
+    # county file (full coverage; HUC8 is partial from 2000), for the time series
+    tar_target(
+      p1_historic_county_parquet,
+      file.path(dirname(p1_historic_parquet),
+                sprintf("%s-Revised-County.parquet", years)),
+      format = "file"
+    ),
+    # withdrawal columns only, numeric so years bind
+    tar_target(
+      p1_historic_county_df,
+      arrow::read_parquet(p1_historic_county_parquet) |>
+        dplyr::select(Year, State, dplyr::matches("-W(GW|SW)(Fr|Sa)$")) |>
+        dplyr::mutate(Year = as.integer(Year),
+                      dplyr::across(-c(Year, State), \(x) suppressWarnings(as.numeric(x))))
+    ),
     names = years,
     unlist = FALSE
   )
 
-p1_historic_combined_df <- 
+p1_historic_combined_df <-
   tar_combine(
     p1_historic_raw_df,
     p1_historic_data_fetch[["p1_historic_df"]],
+    command = dplyr::bind_rows(!!!.x)
+  )
+
+p1_historic_county_combined_df <-
+  tar_combine(
+    p1_historic_county_raw_df,
+    p1_historic_data_fetch[["p1_historic_county_df"]],
     command = dplyr::bind_rows(!!!.x)
   )

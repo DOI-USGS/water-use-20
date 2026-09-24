@@ -1,6 +1,7 @@
 source("3_visualize/src/plot_utils.R")
 source("3_visualize/src/locator_map.R")
 source("3_visualize/src/sankey_utils.R")
+source("3_visualize/src/timeseries_utils.R")
 
 p3_targets <- list(
   ##### Conus locator map #####
@@ -152,6 +153,27 @@ p3_targets <- list(
     ),
     format = "file"
   ),
+  ##### 2020 Total Water Use maps by source/salinity (AK + HI insets) #####
+  tar_target(
+    p3_total_wu_split_map_pngs,
+    build_plot(
+      data_sf = p2_total_wu_split_oconus_sf,
+      data_config_tbl = p0_total_wu_split_config,
+      viz_config_tbl = p0_total_wu_split_config,
+      date_range = tibble::tibble(start_ym = "2020-01", end_ym = "2020-12"),
+      plotting_config_tbl = p0_total_wu_map_config_tbl,
+      conus_sf = p2_oconus_sf,
+      inner_borders_sf = p2_oconus_borders_sf,
+      usgs_logo_png = p0_usgs_logo_png,
+      locator_map_png = p3_oconus_locator_png,
+      outfile_template = "3_visualize/out/%s_%s.png",
+      oconus_map_y_bump = p0_oconus_map_y_bump,
+      avg_2020 = FALSE,
+      title_x_offset = -0.01
+    ),
+    pattern = map(p0_total_wu_split_config, p2_total_wu_split_oconus_sf),
+    format = "file"
+  ),
   ##### Source/use Sankey (2020, blended across categories) #####
   tar_target(
     p3_sankey_source_use_png,
@@ -159,6 +181,39 @@ p3_targets <- list(
       flows = p2_sankey_flows_tbl,
       config = p0_sankey_config,
       out_file = "3_visualize/out/sankey_source_use_2020.png"
+    ),
+    format = "file"
+  ),
+  ##### Water use time series, 1985-2020 #####
+  # One chart per category, stacked by source in that category's colors
+  tar_target(
+    p3_timeseries_category_pngs,
+    build_timeseries_page(
+      data = dplyr::filter(p2_timeseries_tbl, category == p2_timeseries_categories),
+      fill_col = "source",
+      fill_colors = c(
+        "Surface water" = p0_timeseries_config[["category_colors"]][[1]][[p2_timeseries_categories]],
+        "Groundwater" = p0_timeseries_config[["category_gw_colors"]][[1]][[p2_timeseries_categories]]
+      ),
+      title = stringr::str_glue("{p2_timeseries_categories} withdrawals, 1985–2020"),
+      config = p0_timeseries_config,
+      out_file = stringr::str_glue(
+        "3_visualize/out/timeseries_{gsub(' ', '_', tolower(p2_timeseries_categories))}_1985_2020.png"
+      )
+    ),
+    pattern = map(p2_timeseries_categories),
+    format = "file"
+  ),
+  # Total, stacked by category
+  tar_target(
+    p3_timeseries_total_png,
+    build_timeseries_page(
+      data = p2_timeseries_tbl,
+      fill_col = "category",
+      fill_colors = p0_timeseries_config[["total_colors"]][[1]],
+      title = "Total water use withdrawals, 1985–2020",
+      config = p0_timeseries_config,
+      out_file = "3_visualize/out/timeseries_total_1985_2020.png"
     ),
     format = "file"
   )

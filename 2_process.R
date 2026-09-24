@@ -2,6 +2,7 @@ source("2_process/src/spatial_utils.R")
 source("2_process/src/dom_data_utils.R")
 source("2_process/src/data_utils.R")
 source("2_process/src/sankey_data_utils.R")
+source("2_process/src/timeseries_data_utils.R")
 
 p2_targets <- list(
   ##### Spatial data processing #####
@@ -422,6 +423,66 @@ p2_targets <- list(
     format = "file"
   ),
 
+  ##### 2020 Total Water Use by source/salinity (one branch per map) #####
+  # list iteration: each branch has a differently named value column
+  tar_target(
+    p2_total_wu_split_wide,
+    build_total_wu_split_wide(
+      components = p0_total_wu_components_config |>
+        filter(var == p0_total_wu_split_config[["var"]]),
+      averaged_wide = p2_averaged_wu_wide,
+      averaged_wide_2020 = p2_averaged_wu_wide_2020,
+      raw_csvs = list(
+        industrial_sw_csv = p1_industrial_sw_csv,
+        industrial_gw_csv = p1_industrial_gw_csv,
+        mining_sw_tot_csv = p1_mining_sw_tot_csv,
+        mining_gw_tot_csv = p1_mining_gw_tot_csv,
+        mining_fr_tot_csv = p1_mining_fr_tot_csv,
+        mining_sal_tot_csv = p1_mining_sal_tot_csv,
+        livestock_sw_csv = p1_livestock_sw_csv,
+        livestock_gw_csv = p1_livestock_gw_csv
+      )
+    ),
+    pattern = map(p0_total_wu_split_config),
+    iteration = "list"
+  ),
+  tar_target(
+    p2_total_wu_split_oconus_sf,
+    build_oconus_wu_sf(
+      huc12_shp = p2_huc12_oconus_simp_shp,
+      averaged_wide = p2_total_wu_split_wide,
+      land_sf = p2_oconus_sf,
+      oconus_lift_frac = p0_oconus_lift_frac,
+      alaska_lift_frac = p0_alaska_lift_frac
+    ),
+    pattern = map(p2_total_wu_split_wide),
+    iteration = "list"
+  ),
+  tar_target(
+    p2_total_wu_split_region_summary_csv,
+    summarize_by_region(
+      averaged = p2_total_wu_split_wide |>
+        dplyr::rename(mean_value = dplyr::all_of(p0_total_wu_split_config[["var"]])),
+      data_config_tbl = p0_total_wu_split_config,
+      crosswalk = p2_huc12_crosswalk,
+      out_dir = p0_processed_wu_data_dir,
+      avg_2020 = FALSE
+    ),
+    pattern = map(p2_total_wu_split_wide, p0_total_wu_split_config),
+    format = "file"
+  ),
+  tar_target(
+    p2_total_wu_split_summary_txt,
+    build_total_wu_summary_text(
+      total_wide = p2_total_wu_split_wide,
+      crosswalk = p2_huc12_crosswalk,
+      config = p0_total_wu_split_config,
+      out_dir = p0_processed_wu_data_dir
+    ),
+    pattern = map(p2_total_wu_split_wide, p0_total_wu_split_config),
+    format = "file"
+  ),
+
   ##### Source/use Sankey 2020 #####
   tar_target(
     p2_sankey_flows_tbl,
@@ -432,12 +493,83 @@ p2_targets <- list(
       raw_csvs = list(
         industrial_gw_csv = p1_industrial_gw_csv,
         industrial_sw_csv = p1_industrial_sw_csv,
-        mining_gw_csv = p1_mining_gw_csv,
-        mining_sw_csv = p1_mining_sw_csv,
+        mining_gw_tot_csv = p1_mining_gw_tot_csv,
+        mining_sw_tot_csv = p1_mining_sw_tot_csv,
         livestock_gw_csv = p1_livestock_gw_csv,
         livestock_sw_csv = p1_livestock_sw_csv,
         aquaculture_2018_csv = p1_aquaculture_2018_csv
       )
     )
+  ),
+
+  ##### Water use time series, 1985-2020 #####
+  # 1985-2015 USGS county files + 2020 Sankey flows, by category and source
+  tar_target(
+    p2_timeseries_tbl,
+    build_wu_timeseries(
+      historic = p1_historic_county_raw_df,
+      codes_config = p0_timeseries_codes_config,
+      flows_2020 = p2_sankey_flows_tbl,
+      states = p0_timeseries_config[["states"]][[1]]
+    )
+  ),
+  tar_target(
+    p2_timeseries_csv,
+    {
+      out_file <- file.path(p0_processed_wu_data_dir, "wu_timeseries_1985_2020.csv")
+      readr::write_csv(p2_timeseries_tbl, out_file)
+      out_file
+    },
+    format = "file"
+  ),
+  tar_target(
+    p2_timeseries_categories,
+    unique(p2_timeseries_tbl[["category"]])
+  ),
+  # Per-chart data csv, one branch per category
+  tar_target(
+    p2_timeseries_category_csvs,
+    write_timeseries_csv(
+      data = filter(p2_timeseries_tbl, category == p2_timeseries_categories),
+      fill_col = "source",
+      out_file = file.path(p0_processed_wu_data_dir, stringr::str_glue(
+        "timeseries_{gsub(' ', '_', tolower(p2_timeseries_categories))}_1985_2020.csv"))
+    ),
+    pattern = map(p2_timeseries_categories),
+    format = "file"
+  ),
+  # Per-chart text summary, one branch per category
+  tar_target(
+    p2_timeseries_category_summary_txts,
+    build_timeseries_summary_text(
+      data = filter(p2_timeseries_tbl, category == p2_timeseries_categories),
+      label = p2_timeseries_categories,
+      fill_col = "source",
+      years = p0_timeseries_config[["years"]][[1]],
+      out_file = file.path(p0_processed_wu_data_dir, stringr::str_glue(
+        "timeseries_{gsub(' ', '_', tolower(p2_timeseries_categories))}_summary.txt"))
+    ),
+    pattern = map(p2_timeseries_categories),
+    format = "file"
+  ),
+  tar_target(
+    p2_timeseries_total_csv,
+    write_timeseries_csv(
+      data = p2_timeseries_tbl,
+      fill_col = "category",
+      out_file = file.path(p0_processed_wu_data_dir, "timeseries_total_1985_2020.csv")
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p2_timeseries_total_summary_txt,
+    build_timeseries_summary_text(
+      data = p2_timeseries_tbl,
+      label = "Total",
+      fill_col = "category",
+      years = p0_timeseries_config[["years"]][[1]],
+      out_file = file.path(p0_processed_wu_data_dir, "timeseries_total_summary.txt")
+    ),
+    format = "file"
   )
 )
