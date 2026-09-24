@@ -31,8 +31,7 @@ build_timeseries_page <- function(data, fill_col, fill_colors, title, config,
   chart <- ggplot(data, aes(x = year, y = value)) +
     # 5-year spacing, so bar_width is a fraction of the gap between years
     geom_col(aes(fill = fill), width = 5 * config[["bar_width"]],
-             position = position_stack(reverse = TRUE),
-             color = config[["background_color"]], linewidth = 0.4) +
+             position = position_stack(reverse = TRUE)) +
     geom_text(data = totals, aes(label = scales::comma(value, accuracy = 1)),
               vjust = -0.6, family = config[["axis_font"]],
               size = config[["label_font_size"]]) +
