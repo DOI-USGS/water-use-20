@@ -445,17 +445,15 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
     reg$Region_nam[2], pct(reg$pct[2]), mgd(reg$mgd[2]),
     lo$Region_nam, mgd(lo$mgd), pct(lo$pct)))
   
-  # top-two and bottom month (irrigation / public supply / thermoelectric)
-  if (cat %in% c("crop irrigation", "public supply", "thermoelectric")) {
-    m <- arrange(national_monthly_totals(wd_path, years = yrs),
-                 desc(national_mgd))
-    lines <- c(lines, sprintf(
-      "• %s withdrawals are highest in %s at %s mgd, followed by %s at %s mgd. %s has the lowest at %s mgd.",
-      stringr::str_to_sentence(cat),
-      month.name[m$month[1]], mgd(m$national_mgd[1]),
-      month.name[m$month[2]], mgd(m$national_mgd[2]),
-      month.name[m$month[nrow(m)]], mgd(m$national_mgd[nrow(m)])))
-  }
+  # top-two and bottom month (aquaculture is annual; summarized separately)
+  m <- arrange(national_monthly_totals(wd_path, years = yrs),
+               desc(national_mgd))
+  lines <- c(lines, sprintf(
+    "• %s withdrawals are highest in %s at %s mgd, followed by %s at %s mgd. %s has the lowest at %s mgd.",
+    stringr::str_to_sentence(cat),
+    month.name[m$month[1]], mgd(m$national_mgd[1]),
+    month.name[m$month[2]], mgd(m$national_mgd[2]),
+    month.name[m$month[nrow(m)]], mgd(m$national_mgd[nrow(m)])))
   
   # domestic indoor / outdoor
   if (length(v_in) && length(v_out)) {
