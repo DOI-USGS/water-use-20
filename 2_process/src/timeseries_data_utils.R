@@ -1,3 +1,28 @@
+#' Tidy the historic county withdrawals to long format
+#'
+#' @param historic df; `p1_historic_county_raw_df`
+#' @param codes_config tibble; `p0_timeseries_codes_config`
+#' @param states chr; state abbreviations to keep
+#'
+#' @return tibble; year, category, source, salinity ("Fresh"/"Saline"), value
+#'
+tidy_historic_withdrawals <- function(historic, codes_config, states) {
+  tibble::as_tibble(historic) |>
+    filter(State %in% states) |>
+    pivot_longer(-c(Year, State), names_to = "column", values_to = "value") |>
+    tidyr::separate_wider_regex(
+      column, c(code = "[A-Z]+", "-W", source = "GW|SW", salinity = "Fr|Sa")
+    ) |>
+    # between() joins need dplyr (not supported by tidytable)
+    dplyr::inner_join(codes_config,
+                      by = dplyr::join_by(code, dplyr::between(Year, start_year, end_year))) |>
+    summarise(value = sum(value, na.rm = TRUE), .by = c(Year, category, source, salinity)) |>
+    transmute(year = Year, category,
+              source = if_else(source == "GW", "Groundwater", "Surface water"),
+              salinity = if_else(salinity == "Fr", "Fresh", "Saline"),
+              value)
+}
+
 #' Build the national 1985-2020 water use time series by category and source
 #'
 #' 1985-2015 from the USGS county files (fresh + saline, mapped to categories
@@ -11,18 +36,8 @@
 #' @return tibble; year, category, source, value (Mgal/d)
 #'
 build_wu_timeseries <- function(historic, codes_config, flows_2020, states) {
-  historic_tbl <- tibble::as_tibble(historic) |>
-    dplyr::filter(State %in% states) |>
-    tidyr::pivot_longer(-c(Year, State), names_to = "column", values_to = "value") |>
-    tidyr::separate_wider_regex(
-      column, c(code = "[A-Z]+", "-W", source = "GW|SW", salinity = "Fr|Sa")
-    ) |>
-    dplyr::inner_join(codes_config,
-                      by = dplyr::join_by(code, dplyr::between(Year, start_year, end_year))) |>
-    dplyr::summarise(value = sum(value, na.rm = TRUE), .by = c(Year, category, source)) |>
-    dplyr::transmute(year = Year, category,
-                     source = dplyr::if_else(source == "GW", "Groundwater", "Surface water"),
-                     value)
+  historic_tbl <- tidy_historic_withdrawals(historic, codes_config, states) |>
+    summarise(value = sum(value), .by = c(year, category, source))
 
   flows_2020 |>
     tibble::as_tibble() |>
@@ -30,6 +45,42 @@ build_wu_timeseries <- function(historic, codes_config, flows_2020, states) {
     dplyr::transmute(year = 2020L, category = sub("\\*$", "", category), source, value) |>
     dplyr::bind_rows(historic_tbl) |>
     dplyr::arrange(category, year, source)
+}
+
+#' Build the national 1985-2020 time series for one source by salinity
+#'
+#' 2020 fresh is the Sankey total for `water_source` less `saline_2020`.
+#'
+#' @param historic df; `p1_historic_county_raw_df`
+#' @param codes_config tibble; `p0_timeseries_codes_config`
+#' @param flows_2020 tibble; `p2_sankey_flows_tbl`
+#' @param water_source chr; "Groundwater" or "Surface water"
+#' @param saline_2020 num; 2020 saline withdrawals for `water_source` (Mgal/d)
+#' @param states chr; state abbreviations to keep
+#'
+#' @return tibble; year, salinity, value (Mgal/d)
+#'
+build_salinity_timeseries <- function(historic, codes_config, flows_2020, water_source,
+                                      saline_2020, states) {
+  total_2020 <- sum(flows_2020[["value"]][flows_2020[["source"]] == water_source])
+
+  tidy_historic_withdrawals(historic, codes_config, states) |>
+    filter(source == water_source) |>
+    summarise(value = sum(value), .by = c(year, salinity)) |>
+    bind_rows(tibble::tibble(year = 2020L, salinity = c("Fresh", "Saline"),
+                             value = c(total_2020 - saline_2020, saline_2020))) |>
+    arrange(year, salinity)
+}
+
+#' Sum one column of a raw csv
+#'
+#' @param in_csv chr; csv path
+#' @param col chr; column to sum
+#'
+#' @return num; column total (NA removed)
+#'
+sum_csv_col <- function(in_csv, col = "ANNUAL") {
+  sum(readr::read_csv(in_csv, show_col_types = FALSE)[[col]], na.rm = TRUE)
 }
 
 #' Write the data behind one time series chart
@@ -59,7 +110,7 @@ write_timeseries_csv <- function(data, fill_col, out_file) {
 #'
 #' @param data tibble; `p2_timeseries_tbl` or a subset
 #' @param label chr; what is summarized, e.g. "Irrigation" or "Total"
-#' @param fill_col chr; column the chart stacks by ("source" or "category")
+#' @param fill_col chr; column the chart stacks by ("source", "category" or "salinity")
 #' @param years num; the chart's years
 #' @param out_file chr; output txt path
 #'
@@ -84,12 +135,17 @@ build_timeseries_summary_text <- function(data, label, fill_col, years, out_file
     "• In 2020, withdrawals were about %s Mgal/d. 2020 values are modeled estimates, so the change from %s partly reflects different methods.",
     mgd(by_year$value[by_year$year == 2020]), last$year))
 
-  # share of groundwater (category charts) or of the two largest categories (total)
-  share_of <- \(y, keep) {
+  # share of groundwater (category), saline (groundwater) or top two categories (total)
+  share_of <- \(y, keep, digits = 0) {
     d <- filter(data, year == y)
-    round(100 * sum(d$value[d[[fill_col]] %in% keep]) / sum(d$value))
+    round(100 * sum(d$value[d[[fill_col]] %in% keep]) / sum(d$value), digits)
   }
-  if (fill_col == "source") {
+  if (fill_col == "salinity") {
+    lines <- c(lines, sprintf(
+      "• Saline water was about %s%% of groundwater withdrawals in %s, %s%% in %s, and %s%% in 2020 (2020 saline groundwater is mining only).",
+      share_of(first$year, "Saline", 1), first$year, share_of(last$year, "Saline", 1),
+      last$year, share_of(2020, "Saline", 1)))
+  } else if (fill_col == "source") {
     lines <- c(lines, sprintf(
       "• Groundwater supplied about %s%% of withdrawals in %s, %s%% in %s, and %s%% in 2020%s.",
       share_of(first$year, "Groundwater"), first$year, share_of(last$year, "Groundwater"),

@@ -226,6 +226,28 @@ p1_targets <- list(
     ),
     format = "file"
   ),
+  # saline groundwater, groundwater salinity time series
+  tar_target(
+    p1_mining_gw_sal_csv,
+    unzip_files(
+      zip_files = p1_mining_data_zip,
+      path_out = file.path(p0_fetched_data_dir, "mining"),
+      unzip_file_pattern = "mi_huc12b_gw_sal_2020_mgd.csv",
+      file_out_pattern = "mi_huc12b_gw_sal_2020_mgd.csv"
+    ),
+    format = "file"
+  ),
+  # saline surface water, surface water salinity time series
+  tar_target(
+    p1_mining_sw_sal_csv,
+    unzip_files(
+      zip_files = p1_mining_data_zip,
+      path_out = file.path(p0_fetched_data_dir, "mining"),
+      unzip_file_pattern = "mi_huc12b_sw_sal_2020_mgd.csv",
+      file_out_pattern = "mi_huc12b_sw_sal_2020_mgd.csv"
+    ),
+    format = "file"
+  ),
   # saline (sw + gw), Total by salinity map
   tar_target(
     p1_mining_sal_tot_csv,
