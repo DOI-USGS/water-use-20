@@ -2,6 +2,7 @@ source("3_visualize/src/plot_utils.R")
 source("3_visualize/src/locator_map.R")
 source("3_visualize/src/sankey_utils.R")
 source("3_visualize/src/timeseries_utils.R")
+source("3_visualize/src/social_utils.R")
 
 p3_targets <- list(
   ##### Conus locator map #####
@@ -199,6 +200,11 @@ p3_targets <- list(
       config = p0_timeseries_config,
       out_file = stringr::str_glue(
         "3_visualize/out/timeseries_{gsub(' ', '_', tolower(p2_timeseries_categories))}_1985_2020.png"
+      ),
+      # category-specific note if set, else the default
+      note = dplyr::coalesce(
+        p0_timeseries_config[["category_notes"]][[1]][p2_timeseries_categories],
+        p0_timeseries_config[["map_note"]]
       )
     ),
     pattern = map(p2_timeseries_categories),
@@ -215,6 +221,57 @@ p3_targets <- list(
       config = p0_timeseries_config,
       out_file = "3_visualize/out/timeseries_total_1985_2020.png"
     ),
+    format = "file"
+  ),
+  # Groundwater, stacked by salinity
+  tar_target(
+    p3_timeseries_gw_salinity_png,
+    build_timeseries_page(
+      data = p2_timeseries_gw_salinity_tbl,
+      fill_col = "salinity",
+      fill_colors = p0_timeseries_config[["salinity_colors"]][[1]],
+      title = "Groundwater withdrawals, 1985–2020",
+      config = p0_timeseries_config,
+      out_file = "3_visualize/out/timeseries_groundwater_salinity_1985_2020.png"
+    ),
+    format = "file"
+  ),
+  ##### Social media layouts (4:5, map + time series) #####
+  tar_target(
+    p3_social_pngs,
+    build_social_page(
+      map = social_map(
+        layout = p0_social_layouts_tbl,
+        data_layers = list(
+          conus = p2_averaged_wu_sf,
+          conus_2020 = p2_averaged_wu_sf_2020,
+          oconus = p2_averaged_wu_oconus_sf,
+          aquaculture = p2_aquaculture_state_sf,
+          total = p2_total_wu_oconus_sf,
+          total_split = setNames(p2_total_wu_split_oconus_sf, p0_total_wu_split_config[["var"]])
+        ),
+        land_layers = list(
+          conus = list(land = p2_conus_sf, borders = p2_conus_borders_sf),
+          oconus = list(land = p2_oconus_sf, borders = p2_oconus_borders_sf)
+        ),
+        viz_tbl = p0_social_viz_tbl,
+        border_scale = p0_social_config[["border_scale"]]
+      ),
+      chart = social_chart(
+        layout = p0_social_layouts_tbl,
+        ts_layers = list(
+          category = p2_timeseries_tbl,
+          "Groundwater" = p2_timeseries_gw_salinity_tbl,
+          "Surface water" = p2_timeseries_sw_salinity_tbl
+        ),
+        ts_config = p0_timeseries_config,
+        config = p0_social_config
+      ),
+      layout = p0_social_layouts_tbl,
+      config = p0_social_config,
+      out_file = stringr::str_glue("3_visualize/out/social_{p0_social_layouts_tbl[['id']]}.png")
+    ),
+    pattern = map(p0_social_layouts_tbl),
     format = "file"
   )
 )

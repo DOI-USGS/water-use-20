@@ -613,6 +613,8 @@ p0_targets <- list(
         "Mining" = "#8E561A",
         "Livestock" = "#4F6831"
       )),
+      # groundwater salinity chart; mid + dark swatch of the total palette
+      salinity_colors = list(c("Fresh" = "#539DD5", "Saline" = "#052030")),
       bar_width = 0.6,
       # chart body placement (fractions of canvas)
       body_y = 0.1,
@@ -630,11 +632,98 @@ p0_targets <- list(
       annotation_font_color = "#000000",
       note_font_size = 15,
       units = "millions of gallons per day",
+      # default bottom note; category_notes overrides it per category
       map_note = paste0(
-        "1985-2015: USGS compiled estimates by county; 2020: modeled estimates (livestock 2022 and aquaculture 2018 used as proxies).\n",
-        "Fresh and saline. Lower 48, Alaska and Hawaii. Excludes commercial. Aquaculture is included in livestock in 1985. ",
-        "2020 domestic assumed groundwater."
-      )
+        "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S.\n",
+        "Water use totals combine saline and freshwater."
+      ),
+      category_notes = list(c(
+        "Aquaculture" = paste0(
+          "Timeseries compiles estimates by county (1985-2015) and by state from 2018 as a proxy for 2020 for the lower 48 U.S., AK, and HI.\n",
+          "Water use totals combine saline and freshwater. Aquaculture was included in livestock in 1985."
+        ),
+        "Livestock" = paste0(
+          "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates from 2022 as a proxy for 2020 for the lower 48 U.S.\n",
+          "Water use totals combine saline and freshwater. Aquaculture was included in livestock in 1985."
+        ),
+        "Mining" = paste0(
+          "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S., AK and HI.\n",
+          "Water use totals combine saline and freshwater."
+        ),
+        "Domestic" = paste0(
+          "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S., AK and HI.\n",
+          "Water use totals combine saline and freshwater. Domestic self-supply withdrawals were assumed to be groundwater."
+        )
+      ))
+    )
+  ),
+
+  ##### Social media layouts (4:5, map + time series) #####
+  # One row per layout; map_layer picks the sf, ts_type picks the time series
+  tar_target(
+    p0_social_layouts_tbl,
+    tibble::tribble(
+      ~id,                   ~title,                    ~map_var,   ~style_var, ~map_layer,    ~map_year, ~map_mid_color, ~ts_type,   ~ts_key,
+      "irrigation",          "Irrigation Water Use",    "irrwdtot", "irrwdtot", "conus",       2020,      "#B38C00",      "category", "Irrigation",
+      "thermoelectric",      "Thermoelectric Water Use","tewdtot",  "tewdftot", "conus_2020",  2020,      "#7297B6",      "category", "Thermoelectric",
+      "public_supply",       "Public Supply Water Use", "pswdtot",  "pswdtot",  "conus_2020",  2020,      "#D57C7C",      "category", "Public supply",
+      "industrial",          "Industrial Water Use",    "indwdtot", "indwdtot", "conus",       2020,      "#858E8D",      "category", "Industrial",
+      "aquaculture",         "Aquaculture Water Use",   "aqwdftot", "aqwdftot", "aquaculture", 2020,      "#569F9F",      "category", "Aquaculture",
+      "domestic",            "Domestic Water Use",      "domwdtot", "domwdtot", "conus",       2020,      "#9F8EB4",      "category", "Domestic",
+      "mining",              "Mining Water Use",        "miwdtot",  "miwdtot",  "oconus",      2020,      "#CE8525",      "category", "Mining",
+      "livestock",           "Livestock Water Use",     "lswdtot",  "lswdtot",  "oconus",      2020,      "#7E9560",      "category", "Livestock",
+      "total",               "Total Water Use",         "totwdtot", "totwdtot", "total",       2020,      "#539DD5",      "total",    NA,
+      "total_groundwater",   "Total Groundwater Use",   "totwdgw",  "totwdgw",  "total_split", 2020,      NA,             "salinity", "Groundwater",
+      "total_surface_water", "Total Surface Water Use", "totwdsw",  "totwdsw",  "total_split", 2020,      NA,             "salinity", "Surface water"
+    )
+  ),
+  # Map styling per style_var, from the existing map configs
+  tar_target(
+    p0_social_viz_tbl,
+    dplyr::bind_rows(
+      p0_viz_config_tbl,
+      p0_aquaculture_config,
+      p0_total_wu_config,
+      p0_total_wu_split_config
+    ) |>
+      dplyr::select(var, pal_custom_colors, shadow_color, state_border_color,
+                    state_border_linewidth, breaks)
+  ),
+  # Layout + styling, 1080 x 1350 px
+  tar_target(
+    p0_social_config,
+    tibble(
+      plot_width = 4,
+      plot_height = 5,
+      plot_dpi = 270,
+      background_color = "#FFFFFF",
+      years = p0_timeseries_config[["years"]],
+      bar_width = 0.6,
+      plot_font = "Source Sans 3",
+      title_font = paste(plot_font, "Bold"),
+      title_font_size = 22,
+      title_font_color = "#000000",
+      year_font = paste(plot_font, "Regular"),
+      year_font_size = 15,
+      axis_font = paste(plot_font, "Regular"),
+      axis_font_size = 8,
+      label_font_size = 2.2,
+      legend_font_size = 8,
+      legend_key_size = 0.14,
+      legend_bar_width = 1.6,
+      border_scale = 0.4,
+      # total layout time series; same as the Sankey source colors (high contrast)
+      total_source_colors = list(c("Surface water" = "#539DD5", "Groundwater" = "#052030")),
+      # groundwater colors overriding p0_timeseries_config, for more sw/gw contrast
+      category_gw_overrides = list(c("Thermoelectric" = "#253A51")),
+      # headroom above bars so value labels fit the shorter chart
+      chart_top_expand = 0.15,
+      # component placement (fractions of canvas)
+      map_y = 0.39,
+      map_height = 0.50,
+      legend_y = 0.345,
+      chart_y = 0.02,
+      chart_height = 0.31
     )
   )
 )

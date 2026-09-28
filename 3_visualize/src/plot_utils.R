@@ -14,17 +14,20 @@ bin_labels <- function(breaks) {
 
 #' Generate a CONUS map of a given data variable
 #'
-#' Uses a shared categorical log scale (fixed breaks) across all maps.
+#' Uses a shared categorical log scale (fixed breaks) across all maps, or a
+#' continuous log scale over the same break range when `continuous = TRUE`.
 #'
 #' @param data_sf the data layer, as a sf object
 #' @param viz_config_tbl configuration table with key parameters for visualizing the
 #' data variable
 #' @param conus_sf conus polygon sf object
 #' @param inner_borders_sf inner state borders sf object
+#' @param continuous lgl; continuous color bar instead of binned classes
 #'
 #' @return ggplot map of data variable
 #'
-generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf) {
+generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf,
+                         continuous = FALSE) {
 
   var <- viz_config_tbl[["var"]]
   pal <- unlist(viz_config_tbl[["pal_custom_colors"]])
@@ -32,23 +35,52 @@ generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf) {
 
   # Categorical log breaks. Shared default across maps, but a sector can
   # override via a viz-config `breaks` list-column (aquaculture)
-  breaks <- viz_config_tbl[["breaks"]]
-  if (is.null(breaks)) breaks <- c(0.001, 0.01, 0.1, 10) else breaks <- unlist(breaks)
-  labels <- bin_labels(breaks)
-  colors <- grDevices::colorRampPalette(pal)(length(labels))
-  # Cut input stays numeric even when the data layer is a plain data.frame-backed sf
-  data_sf[["bin"]] <- cut(data_sf[[var]], c(-Inf, breaks, Inf), labels = labels)
+  breaks <- unlist(viz_config_tbl[["breaks"]])
+  if (is.null(breaks)) breaks <- c(0.001, 0.01, 0.1, 10)
 
-  # geom_sf omits legend keys for classes with no features; add an empty-geometry
-  # row per missing class so every class shows (with its color) in the legend
-  missing <- setdiff(labels, as.character(data_sf[["bin"]]))
-  if (length(missing) > 0) {
-    dummy <- data_sf[rep(1, length(missing)), ]
-    dummy[["bin"]] <- factor(missing, levels = labels)
-    sf::st_geometry(dummy) <- sf::st_sfc(
-      rep(list(sf::st_multipolygon()), length(missing)),
-      crs = sf::st_crs(data_sf))
-    data_sf <- rbind(data_sf, dummy)
+  if (isTRUE(continuous)) {
+    # values beyond the break range (incl. 0) squish to the end colors
+    lims <- range(breaks)
+    fmt <- \(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
+    fill_layers <- list(
+      geom_sf(data = data_sf, aes(fill = .data[[var]], color = .data[[var]], geometry = geometry)),
+      scale_fill_gradientn(
+        colours = pal, transform = "log10", limits = lims, breaks = lims,
+        labels = c(paste0("≤", fmt(lims[1])), paste0("≥", fmt(lims[2]), " mgd")),
+        oob = scales::oob_squish_any, na.value = "white",
+        aesthetics = c("fill", "color"), guide = guide_colourbar(title = NULL)
+      )
+    )
+  } else {
+    labels <- bin_labels(breaks)
+    colors <- grDevices::colorRampPalette(pal)(length(labels))
+    # Cut input stays numeric even when the data layer is a plain data.frame-backed sf
+    data_sf[["bin"]] <- cut(data_sf[[var]], c(-Inf, breaks, Inf), labels = labels)
+
+    # geom_sf omits legend keys for classes with no features; add an empty-geometry
+    # row per missing class so every class shows (with its color) in the legend
+    missing <- setdiff(labels, as.character(data_sf[["bin"]]))
+    if (length(missing) > 0) {
+      dummy <- data_sf[rep(1, length(missing)), ]
+      dummy[["bin"]] <- factor(missing, levels = labels)
+      sf::st_geometry(dummy) <- sf::st_sfc(
+        rep(list(sf::st_multipolygon()), length(missing)),
+        crs = sf::st_crs(data_sf))
+      data_sf <- rbind(data_sf, dummy)
+    }
+
+    fill_layers <- list(
+      geom_sf(data = data_sf, aes(fill = bin, color = bin, geometry = geometry)),
+      scale_fill_manual(
+        values = setNames(colors, labels),
+        aesthetics = c("fill", "color"),
+        drop = FALSE, na.value = "white", na.translate = FALSE,
+        guide = guide_legend(
+          reverse = TRUE,
+          override.aes = list(color = "grey60", linewidth = 0.2)
+        )
+      )
+    )
   }
 
   ggplot() +
@@ -57,16 +89,7 @@ generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf) {
       colour = viz_config_tbl[["shadow_color"]],
       x_offset = 0, y_offset = 0, sigma = shadow_sigma
     ) +
-    geom_sf(data = data_sf, aes(fill = bin, color = bin, geometry = geometry)) +
-    scale_fill_manual(
-      values = setNames(colors, labels),
-      aesthetics = c("fill", "color"),
-      drop = FALSE, na.value = "white", na.translate = FALSE,
-      guide = guide_legend(
-        reverse = TRUE,
-        override.aes = list(color = "grey60", linewidth = 0.2)
-      )
-    ) +
+    fill_layers +
     geom_sf(data = inner_borders_sf, fill = NA,
             color = viz_config_tbl[["state_border_color"]],
             linewidth = viz_config_tbl[["state_border_linewidth"]],
@@ -111,7 +134,7 @@ font_hoist <- function(family, silent = FALSE) {
   font_specs <- systemfonts::system_fonts() %>%
     dplyr::filter(family == .env[["family"]]) %>%
     dplyr::mutate(family = paste(.data[["family"]], .data[["style"]])) %>%
-    dplyr::select(plain = .data[["path"]], name = .data[["family"]])
+    dplyr::select(plain = "path", name = "family")
   
   purrr::pwalk(as.list(font_specs), systemfonts::register_font)
   
