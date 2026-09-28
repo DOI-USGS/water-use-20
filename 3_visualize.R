@@ -200,6 +200,11 @@ p3_targets <- list(
       config = p0_timeseries_config,
       out_file = stringr::str_glue(
         "3_visualize/out/timeseries_{gsub(' ', '_', tolower(p2_timeseries_categories))}_1985_2020.png"
+      ),
+      # category-specific note if set, else the default
+      note = dplyr::coalesce(
+        p0_timeseries_config[["category_notes"]][[1]][p2_timeseries_categories],
+        p0_timeseries_config[["map_note"]]
       )
     ),
     pattern = map(p2_timeseries_categories),
@@ -227,8 +232,7 @@ p3_targets <- list(
       fill_colors = p0_timeseries_config[["salinity_colors"]][[1]],
       title = "Groundwater withdrawals, 1985–2020",
       config = p0_timeseries_config,
-      out_file = "3_visualize/out/timeseries_groundwater_salinity_1985_2020.png",
-      note = p0_timeseries_config[["gw_salinity_note"]]
+      out_file = "3_visualize/out/timeseries_groundwater_salinity_1985_2020.png"
     ),
     format = "file"
   ),

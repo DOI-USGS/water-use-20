@@ -632,16 +632,29 @@ p0_targets <- list(
       annotation_font_color = "#000000",
       note_font_size = 15,
       units = "millions of gallons per day",
+      # default bottom note; category_notes overrides it per category
       map_note = paste0(
-        "1985-2015: USGS compiled estimates by county; 2020: modeled estimates (livestock 2022 and aquaculture 2018 used as proxies).\n",
-        "Fresh and saline. Lower 48, Alaska and Hawaii. Excludes commercial. Aquaculture is included in livestock in 1985. ",
-        "2020 domestic assumed groundwater."
+        "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S.\n",
+        "Water use totals combine saline and freshwater."
       ),
-      gw_salinity_note = paste0(
-        "1985-2015: USGS compiled estimates by county; 2020: modeled estimates (livestock 2022 and aquaculture 2018 used as proxies).\n",
-        "Lower 48, Alaska and Hawaii. 2020 domestic assumed groundwater. ",
-        "2020 saline is mining only."
-      )
+      category_notes = list(c(
+        "Aquaculture" = paste0(
+          "Timeseries compiles estimates by county (1985-2015) and by state from 2018 as a proxy for 2020 for the lower 48 U.S., AK, and HI.\n",
+          "Water use totals combine saline and freshwater. Aquaculture was included in livestock in 1985."
+        ),
+        "Livestock" = paste0(
+          "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates from 2022 as a proxy for 2020 for the lower 48 U.S.\n",
+          "Water use totals combine saline and freshwater. Aquaculture was included in livestock in 1985."
+        ),
+        "Mining" = paste0(
+          "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S., AK and HI.\n",
+          "Water use totals combine saline and freshwater."
+        ),
+        "Domestic" = paste0(
+          "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S., AK and HI.\n",
+          "Water use totals combine saline and freshwater. Domestic self-supply withdrawals were assumed to be groundwater."
+        )
+      ))
     )
   ),
 
