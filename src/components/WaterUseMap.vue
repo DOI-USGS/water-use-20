@@ -94,6 +94,26 @@
               aria-hidden="true"
             />
           </template>
+          <!-- region boundaries over state lines, for orientation before hovering -->
+          <!-- all casings first so they don't cut across neighboring white lines -->
+          <template v-if="hoverType === 'region'">
+            <path
+              v-for="shape in hoverShapes"
+              :key="`region-casing-${shape.id}`"
+              :d="shape.d"
+              class="wu-map-region-casing"
+              :class="{ akhi: Number(shape.akhi) }"
+              aria-hidden="true"
+            />
+            <path
+              v-for="shape in hoverShapes"
+              :key="`region-line-${shape.id}`"
+              :d="shape.d"
+              class="wu-map-region"
+              :class="{ akhi: Number(shape.akhi) }"
+              aria-hidden="true"
+            />
+          </template>
           <g
             v-if="hoveredShape"
             aria-hidden="true"
@@ -101,7 +121,7 @@
             <path
               :d="hoveredShape.d"
               class="wu-map-hover-outline"
-              :style="{ fill: activeLayer.colors[2] }"
+              :class="{ akhi: hoverType === 'region' && Number(hoveredShape.akhi) }"
             />
           </g>
         </svg>
@@ -363,26 +383,53 @@
       opacity: 1;
     }
   }
+  // gray out everything but the hovered area (as in the water-availability site)
   .wu-map-hover {
-    fill: #ffffff;
+    fill: #d3d3d3;
     fill-opacity: 0;
     stroke: none;
     cursor: pointer;
     transition: fill-opacity 200ms ease;
     &.dimmed {
-      fill-opacity: 0.45;
+      fill-opacity: 0.8;
     }
   }
-  // tinted in the highlighted bar's color to tie region and bar together
+  // white edge on the un-dimmed area, a touch heavier than the region lines
   .wu-map-hover-outline {
-    fill-opacity: 0.2;
-    stroke: #000000;
-    stroke-width: 1.2;
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 2.4;
     stroke-linejoin: round;
     pointer-events: none;
+    // AK/HI regions (mining, livestock) are small; full width swamps them
+    &.akhi {
+      stroke-width: 1.4;
+    }
+  }
+  // white, heavier than the state lines; faint dark casing keeps it visible on pale areas
+  .wu-map-region {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    &.akhi {
+      stroke-width: 1;
+    }
+  }
+  .wu-map-region-casing {
+    fill: none;
+    stroke: #000000;
+    stroke-opacity: 0.35;
+    stroke-width: 3.4;
+    stroke-linejoin: round;
+    &.akhi {
+      stroke-width: 1.8;
+    }
   }
   .wu-map-outline,
-  .wu-map-border {
+  .wu-map-border,
+  .wu-map-region,
+  .wu-map-region-casing {
     pointer-events: none;
   }
   .wu-map-outline {
