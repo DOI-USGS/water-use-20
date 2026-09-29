@@ -10,6 +10,21 @@ export default {
             heading: "How has water use changed?",
             paragraph1: "Total withdrawals have declined since the 1980s, even as the population has grown. <b>Toggle the chart</b> to split the total into each category of use.",
             caption: "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S. Water use totals combine saline and freshwater. In the by-category view, each category has its own scale, and taller rows mean larger withdrawals."
+        },
+        LearnMoreSection: {
+            heading: "Learn more",
+            paragraph1: "<b>Select a water use category</b> to learn more about water use in the United States.",
+            // ids match the map layer ids so bubbles pick up each category's color
+            links: [
+                { id: "irrigation", label: "Irrigation", href: "https://www.usgs.gov/mission-areas/water-resources/science/irrigation-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/wss-wateruse-irrigation-center-pivot-spray.jpg" },
+                { id: "thermoelectric", label: "Thermoelectric", href: "https://www.usgs.gov/mission-areas/water-resources/science/thermoelectric-power-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/pt-powerplant_0.jpg" },
+                { id: "public_supply", label: "Public supply", href: "https://www.usgs.gov/mission-areas/water-resources/science/public-supply-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/IMG_2480.jpg" },
+                { id: "industrial", label: "Industrial", href: "https://www.usgs.gov/mission-areas/water-resources/science/industrial-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/cressler-brunswickcellulose.jpg" },
+                { id: "aquaculture", label: "Aquaculture", href: "https://www.usgs.gov/mission-areas/water-resources/science/aquaculture-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/ars-usda-k10598-1-catfish.jpg" },
+                { id: "domestic", label: "Domestic", href: "https://www.usgs.gov/mission-areas/water-resources/science/domestic-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/wudo-homewell.jpg" },
+                { id: "mining", label: "Mining", href: "https://www.usgs.gov/mission-areas/water-resources/science/mining-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/mining_drag_bucket.jpg" },
+                { id: "livestock", label: "Livestock", href: "https://www.usgs.gov/mission-areas/water-resources/science/livestock-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/NRCSGA02034.jpg" }
+            ]
         }
     }
 }

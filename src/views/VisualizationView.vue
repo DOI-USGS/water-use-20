@@ -15,6 +15,9 @@
     <WaterUseTrendsSection
       :text="text.components.WaterUseTrendsSection"
     />
+    <LearnMoreSection
+      :text="text.components.LearnMoreSection"
+    />
     <AuthorshipSection
       title-level="2"
       :authors="authors"
@@ -29,6 +32,7 @@
   import authors from "@/assets/text/authors";
   import WaterUseMapSection from '@/components/WaterUseMapSection.vue';
   import WaterUseTrendsSection from '@/components/WaterUseTrendsSection.vue';
+  import LearnMoreSection from '@/components/LearnMoreSection.vue';
   import AuthorshipSection from '@/components/AuthorshipSection.vue';
 
   // global variables
