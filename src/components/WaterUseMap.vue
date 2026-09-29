@@ -1,0 +1,472 @@
+<template>
+  <div class="wu-map">
+    <!-- category switcher -->
+    <div
+      class="wu-map-buttons"
+      role="group"
+      aria-label="Water use category"
+    >
+      <button
+        v-for="layer in layers"
+        :key="layer.id"
+        type="button"
+        class="wu-map-button"
+        :class="{ active: layer.id === activeId }"
+        :style="{ '--swatch': layer.colors[1], '--swatch-dark': layer.colors[2] }"
+        :aria-pressed="layer.id === activeId"
+        @click="activeId = layer.id"
+      >
+        {{ layer.label }}
+      </button>
+    </div>
+
+    <div
+      v-if="activeLayer"
+      class="wu-map-heading"
+    >
+      <h3>{{ activeLayer.label }} withdrawals, {{ activeLayer.year }}</h3>
+      <p>Estimated by {{ activeLayer.spatialUnit }}. <b>Hover over a {{ hoverNoun }}</b> to see its share.</p>
+    </div>
+
+    <div class="wu-map-body">
+      <div class="wu-map-figure">
+        <!-- raster layers stacked in one svg, vector lines + hover shapes on top -->
+        <svg
+          v-if="frame"
+          class="wu-map-svg"
+          :style="{ '--line-color': lineColors[activeId] ?? '#ffffff' }"
+          :viewBox="viewBox"
+          role="img"
+          :aria-label="activeLayer ? `Map of ${activeLayer.label.toLowerCase()} water withdrawals across the United States, ${activeLayer.year}` : ''"
+          @mouseleave="hoveredId = null"
+        >
+          <!-- split layers (e.g. mining): land base, then state lines, then data -->
+          <image
+            v-for="layer in layers.filter(d => d.base)"
+            :key="`${layer.id}-base`"
+            :href="`${mapsPath}${layer.base}`"
+            x="0"
+            y="0"
+            :width="frame.width"
+            :height="frame.height"
+            class="wu-map-layer"
+            :class="{ visible: layer.id === activeId }"
+            aria-hidden="true"
+          />
+          <template v-if="activeLayer?.base">
+            <path
+              v-for="line in visibleLines"
+              :key="`below-${line.region}-${line.type}`"
+              :d="line.d"
+              :class="`wu-map-${line.type}`"
+              aria-hidden="true"
+            />
+          </template>
+          <image
+            v-for="layer in layers"
+            :key="layer.id"
+            :href="`${mapsPath}${layer.file}`"
+            x="0"
+            y="0"
+            :width="frame.width"
+            :height="frame.height"
+            class="wu-map-layer"
+            :class="{ visible: layer.id === activeId }"
+            aria-hidden="true"
+          />
+          <!-- dims everything but the hovered area -->
+          <path
+            v-for="shape in hoverShapes"
+            :key="`${hoverType}-${shape.id}`"
+            :d="shape.d"
+            class="wu-map-hover"
+            :class="{ dimmed: hoveredId && shape.id !== hoveredId }"
+            aria-hidden="true"
+            @mouseenter="hoveredId = shape.id"
+            @click="hoveredId = shape.id"
+          />
+          <template v-if="!activeLayer?.base">
+            <path
+              v-for="line in visibleLines"
+              :key="`${line.region}-${line.type}`"
+              :d="line.d"
+              :class="`wu-map-${line.type}`"
+              aria-hidden="true"
+            />
+          </template>
+          <g
+            v-if="hoveredShape"
+            aria-hidden="true"
+          >
+            <path
+              :d="hoveredShape.d"
+              class="wu-map-hover-outline"
+              :style="{ fill: activeLayer.colors[2] }"
+            />
+          </g>
+        </svg>
+
+        <!-- continuous log legend, matching the R color scale -->
+        <div
+          v-if="activeLayer"
+          class="wu-map-legend"
+          aria-hidden="true"
+        >
+          <p class="legend-title">
+            Withdrawals, {{ units }}
+          </p>
+          <div
+            class="legend-bar"
+            :style="{ background: `linear-gradient(to right, ${activeLayer.colors.join(', ')})` }"
+          />
+          <div class="legend-ticks">
+            <span
+              v-for="tick in legendTicks"
+              :key="tick.label"
+              class="legend-tick"
+              :class="{ 'edge-start': tick.pct === 0, 'edge-end': tick.pct === 100 }"
+              :style="{ left: `${tick.pct}%` }"
+            >
+              {{ tick.label }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- share of the category total by region (or state) -->
+      <RankedBarChart
+        v-if="activeLayer"
+        class="wu-map-bars"
+        :title="`${activeLayer.label} by ${hoverNoun}`"
+        :subtitle="`Bars show each ${hoverNoun}'s percent of the ${totalLabel}`"
+        :rows="barRows"
+        :highlight-row="hoveredRow"
+        :highlight-id="hoveredId"
+        :total="activeLayer.summary.total"
+        :total-label="totalLabel"
+        :color="activeLayer.colors[1]"
+        :highlight-color="activeLayer.colors[2]"
+        :note="barNote"
+        @hover="id => hoveredId = id"
+      />
+    </div>
+  </div>
+</template>
+
+<script setup>
+  import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+  import * as d3 from 'd3';
+  import RankedBarChart from '@/components/RankedBarChart.vue';
+
+  // R writes the layers + manifest here (p3_web_* targets)
+  const mapsPath = `${import.meta.env.BASE_URL}maps/`;
+  // svg width in viewBox units; height follows the frame aspect
+  const frameWidth = 1000;
+  // state lines default to white; gray where the low end of the palette is near-white
+  const lineColors = { mining: '#9a9a9a' };
+  // layers that show AK/HI data but skip their outline
+  const noAkhiOutline = ['mining'];
+  // states are many; show the top ones (plus the hovered state)
+  const maxStateRows = 18;
+
+  const layers = ref([]);
+  const lines = ref([]);
+  const shapes = ref({ region: [], state: [] });
+  const units = ref('');
+  const frame = ref(null);
+  // phone layout: crop the map to what the active layer shows (matches the css breakpoint)
+  const compactQuery = '(max-width: 600px)';
+  const isCompact = ref(false);
+  let mediaQuery;
+  const updateCompact = () => { isCompact.value = mediaQuery.matches; };
+  const activeId = ref(null);
+  const hoveredId = ref(null);
+
+  const activeLayer = computed(() => layers.value.find(d => d.id === activeId.value));
+  const hoverType = computed(() => activeLayer.value?.summary.hover ?? 'region');
+  const hoverNoun = computed(() => hoverType.value);
+  const totalLabel = computed(() => activeLayer.value?.akhi ? 'U.S. total' : 'lower 48 total');
+
+  // AK/HI outlines + hover shapes only for layers that include them
+  const visibleLines = computed(() => lines.value.filter(d =>
+    d.region === 'conus' || (activeLayer.value?.akhi && !noAkhiOutline.includes(activeId.value))
+  ));
+  const hoverShapes = computed(() => {
+    const ids = new Set(activeLayer.value?.summary.rows.map(d => d.id));
+    return shapes.value[hoverType.value].filter(d => ids.has(d.id));
+  });
+  const hoveredShape = computed(() => hoverShapes.value.find(d => d.id === hoveredId.value));
+  const hoveredRow = computed(() => activeLayer.value?.summary.rows.find(d => d.id === hoveredId.value) ?? null);
+
+  const barRows = computed(() => {
+    if (!activeLayer.value) return [];
+    const rows = activeLayer.value.summary.rows;
+    if (hoverType.value !== 'state') return rows;
+    const top = rows.slice(0, maxStateRows);
+    // keep a hovered state visible even if it's outside the top list
+    return hoveredRow.value && !top.includes(hoveredRow.value) ? [...top, hoveredRow.value] : top;
+  });
+  const barNote = computed(() => hoverType.value === 'state'
+    ? `Top ${maxStateRows} states shown.`
+    : '');
+
+  watch(activeId, () => { hoveredId.value = null; });
+
+  const formatValue = d3.format(',~g');
+
+  // both limits (open-ended), plus the R breaks and powers of 10 between them, on the log scale
+  const legendTicks = computed(() => {
+    if (!activeLayer.value) return [];
+    const [lo, hi] = activeLayer.value.limits;
+    const scale = d3.scaleLog().domain([lo, hi]).range([0, 100]);
+    const powers = d3.range(Math.floor(Math.log10(lo)) + 1, Math.ceil(Math.log10(hi))).map(e => 10 ** e);
+    const inner = [...new Set([...powers, ...(activeLayer.value.breaks ?? [])])]
+      .filter(v => v > lo && v < hi)
+      .sort((a, b) => a - b);
+    return [
+      { pct: 0, label: `≤${formatValue(lo)}` },
+      ...inner.map(v => ({ pct: scale(v), label: formatValue(v) })),
+      { pct: 100, label: `≥${formatValue(hi)}` }
+    ];
+  });
+
+  // full shared frame on desktop; on phones, zoom to the lower 48 (or + AK/HI) so the map is centered
+  const viewBox = computed(() => {
+    const full = `0 0 ${frame.value.width} ${frame.value.height}`;
+    if (!isCompact.value || !lines.value.length) return full;
+    const shown = lines.value.filter(d => d.region === 'conus' || activeLayer.value?.akhi);
+    const x0 = d3.min(shown, d => d.bounds[0][0]);
+    const y0 = d3.min(shown, d => d.bounds[0][1]);
+    const x1 = d3.max(shown, d => d.bounds[1][0]);
+    const y1 = d3.max(shown, d => d.bounds[1][1]);
+    const pad = 0.02 * (x1 - x0);
+    return `${x0 - pad} ${y0 - pad} ${x1 - x0 + 2 * pad} ${y1 - y0 + 2 * pad}`;
+  });
+
+  onBeforeUnmount(() => mediaQuery?.removeEventListener('change', updateCompact));
+
+  onMounted(async () => {
+    mediaQuery = window.matchMedia(compactQuery);
+    updateCompact();
+    mediaQuery.addEventListener('change', updateCompact);
+    try {
+      const manifest = await d3.json(`${mapsPath}wu_map_manifest.json`);
+      const [xmin, ymin, xmax, ymax] = manifest.bbox;
+      const k = frameWidth / (xmax - xmin);
+      frame.value = { width: frameWidth, height: (ymax - ymin) * k };
+
+      units.value = manifest.units;
+      layers.value = manifest.layers.map(d => ({ ...d, spatialUnit: d.spatial_unit }));
+      activeId.value = layers.value[0].id;
+
+      // projected meters -> svg units, same frame as the pngs
+      const projection = d3.geoIdentity()
+        .reflectY(true)
+        .scale(k)
+        .translate([-xmin * k, ymax * k]);
+      const path = d3.geoPath(projection);
+      const toPaths = geo => geo.features.map(f => ({
+        ...f.properties, id: String(f.properties.id), d: path(f), bounds: path.bounds(f)
+      }));
+
+      // loaded separately so a missing hover file doesn't also drop the state lines
+      lines.value = toPaths(await d3.json(`${mapsPath}${manifest.lines}`));
+      const [regionGeo, stateGeo] = await Promise.all([
+        d3.json(`${mapsPath}${manifest.shapes.region}`),
+        d3.json(`${mapsPath}${manifest.shapes.state}`)
+      ]);
+      shapes.value = { region: toPaths(regionGeo), state: toPaths(stateGeo) };
+    } catch (error) {
+      console.error('Error loading water use map:', error);
+    }
+  });
+</script>
+
+<style scoped lang="scss">
+  // note: 1rem = 10px in this template (body text is 2rem)
+  .wu-map {
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  // 4 x 2 grid of categories
+  .wu-map-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    max-width: 900px;
+    margin: 0 auto var(--space-block) auto;
+  }
+  .wu-map-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.8rem;
+    padding: 0.8rem 1.2rem;
+    border: 1px solid #c8c8c8;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #1b1b1b;
+    font: inherit;
+    font-size: 1.8rem;
+    cursor: pointer;
+    // thicker ring via shadow so the button doesn't shift size
+    &:hover {
+      border-color: var(--swatch);
+      box-shadow: 0 0 0 1.5px var(--swatch);
+      color: var(--swatch-dark);
+      font-weight: 700;
+    }
+    &.active {
+      background: var(--swatch);
+      border-color: var(--swatch);
+      color: #ffffff;
+      font-weight: 600;
+    }
+  }
+  .wu-map-heading {
+    text-align: center;
+    margin-bottom: 2.4rem;
+    h3 {
+      margin: 0;
+      font-size: 2.6rem;
+    }
+    p {
+      margin: 0.5rem 0 0 0;
+      padding: 0;
+      font-size: 1.7rem;
+      color: #555555;
+    }
+  }
+  // map left, bars right on wide screens
+  .wu-map-body {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-block);
+  }
+  @media screen and (min-width: 1024px) {
+    .wu-map-body {
+      grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
+      // bar panel stretches to the map + legend height
+      align-items: stretch;
+      column-gap: 5rem;
+    }
+  }
+  .wu-map-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+  .wu-map-layer {
+    opacity: 0;
+    transition: opacity 400ms ease;
+    &.visible {
+      opacity: 1;
+    }
+  }
+  .wu-map-hover {
+    fill: #ffffff;
+    fill-opacity: 0;
+    stroke: none;
+    cursor: pointer;
+    transition: fill-opacity 200ms ease;
+    &.dimmed {
+      fill-opacity: 0.45;
+    }
+  }
+  // tinted in the highlighted bar's color to tie region and bar together
+  .wu-map-hover-outline {
+    fill-opacity: 0.2;
+    stroke: #000000;
+    stroke-width: 1.2;
+    stroke-linejoin: round;
+    pointer-events: none;
+  }
+  .wu-map-outline,
+  .wu-map-border {
+    pointer-events: none;
+  }
+  .wu-map-outline {
+    fill: none;
+    stroke: var(--line-color);
+    stroke-width: 0.9;
+    transition: stroke 400ms ease;
+  }
+  .wu-map-border {
+    fill: none;
+    stroke: var(--line-color);
+    stroke-width: 1.2;
+    transition: stroke 400ms ease;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .wu-map-legend {
+    width: min(640px, 100%);
+    margin: 2.4rem auto 0 auto;
+    .legend-title {
+      margin: 0 0 0.8rem 0;
+      padding: 0;
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 600;
+      color: #1b1b1b;
+    }
+    .legend-bar {
+      height: 2.6rem;
+    }
+    .legend-ticks {
+      position: relative;
+      height: 3.4rem;
+    }
+    // tick mark above each centered label
+    .legend-tick {
+      position: absolute;
+      top: 0;
+      transform: translateX(-50%);
+      padding-top: 0.8rem;
+      font-size: 1.8rem;
+      color: #333333;
+      white-space: nowrap;
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 50%;
+        height: 0.6rem;
+        border-left: 1px solid #555555;
+      }
+    }
+  }
+  @media screen and (max-width: 600px) {
+    .wu-map-buttons {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.6rem;
+    }
+    .wu-map-button {
+      padding: 0.6rem 0.6rem;
+      font-size: 1.5rem;
+    }
+    .wu-map-legend .legend-title {
+      font-size: 1.6rem;
+    }
+    .wu-map-legend .legend-bar {
+      height: 2rem;
+    }
+    .wu-map-legend .legend-tick {
+      font-size: 1.4rem;
+    }
+    // end labels sit inside the bar so they don't run off screen
+    .wu-map-legend .legend-tick.edge-start {
+      transform: none;
+      &::before {
+        left: 0;
+      }
+    }
+    .wu-map-legend .legend-tick.edge-end {
+      transform: translateX(-100%);
+      &::before {
+        left: auto;
+        right: 0;
+      }
+    }
+  }
+</style>

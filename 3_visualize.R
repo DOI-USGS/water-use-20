@@ -3,6 +3,7 @@ source("3_visualize/src/locator_map.R")
 source("3_visualize/src/sankey_utils.R")
 source("3_visualize/src/timeseries_utils.R")
 source("3_visualize/src/social_utils.R")
+source("3_visualize/src/web_utils.R")
 
 p3_targets <- list(
   ##### Conus locator map #####
@@ -272,6 +273,104 @@ p3_targets <- list(
       out_file = stringr::str_glue("3_visualize/out/social_{p0_social_layouts_tbl[['id']]}.png")
     ),
     pattern = map(p0_social_layouts_tbl),
+    format = "file"
+  ),
+  ##### Website interactive map layers #####
+  # Shared frame so the site can stack the category pngs + vector borders
+  tar_target(
+    p3_web_map_frame,
+    web_map_frame(p2_oconus_sf, p0_web_map_config[["pad_frac"]])
+  ),
+  # CONUS-only + OCONUS land, both in the OCONUS frame
+  tar_target(
+    p3_web_land_layers,
+    web_land_layers(p2_oconus_states_sf)
+  ),
+  # One map-only png per category
+  tar_target(
+    p3_web_map_pngs,
+    build_web_map_layer(
+      layout = p0_web_layouts_tbl,
+      data_layers = list(
+        conus = p2_averaged_wu_sf,
+        conus_2020 = p2_averaged_wu_sf_2020,
+        oconus = p2_averaged_wu_oconus_sf,
+        aquaculture = p2_aquaculture_state_sf
+      ),
+      land_layers = p3_web_land_layers,
+      viz_tbl = p0_social_viz_tbl,
+      frame = p3_web_map_frame,
+      config = p0_web_map_config
+    ),
+    pattern = map(p0_web_layouts_tbl),
+    format = "file"
+  ),
+  # Land outline + state borders, drawn over the pngs
+  tar_target(
+    p3_web_map_lines_geojson,
+    write_web_map_lines(
+      land_layers = p3_web_land_layers,
+      states_sf = p2_oconus_states_sf,
+      out_file = file.path(p0_web_map_config[["out_dir"]], "wu_map_lines.geojson")
+    ),
+    format = "file"
+  ),
+  # Hover shapes: hydrologic regions (most layers) and states (aquaculture)
+  tar_target(
+    p3_web_region_shapes_geojson,
+    write_web_region_shapes(
+      huc_sf = p2_averaged_wu_oconus_sf,
+      crosswalk = p2_huc12_crosswalk,
+      out_file = file.path(p0_web_map_config[["out_dir"]], "wu_map_regions.geojson")
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p3_web_state_shapes_geojson,
+    write_web_state_shapes(
+      states_sf = p2_oconus_states_sf,
+      out_file = file.path(p0_web_map_config[["out_dir"]], "wu_map_states.geojson")
+    ),
+    format = "file"
+  ),
+  # Hover bar chart values, one list per layer
+  tar_target(
+    p3_web_layer_summaries,
+    web_layer_summary(
+      layout = p0_web_layouts_tbl,
+      wide = p2_averaged_wu_wide,
+      wide_2020 = p2_averaged_wu_wide_2020,
+      aquaculture_sf = p2_aquaculture_state_sf,
+      crosswalk = p2_huc12_crosswalk
+    ),
+    pattern = map(p0_web_layouts_tbl),
+    iteration = "list"
+  ),
+  # Frame, layer files, legend styling and hover summaries for the site
+  tar_target(
+    p3_web_map_manifest_json,
+    write_web_map_manifest(
+      layouts = p0_web_layouts_tbl,
+      pngs = p3_web_map_pngs,
+      viz_tbl = p0_social_viz_tbl,
+      frame = p3_web_map_frame,
+      lines_file = p3_web_map_lines_geojson,
+      summaries = p3_web_layer_summaries,
+      shape_files = c(region = p3_web_region_shapes_geojson,
+                      state = p3_web_state_shapes_geojson),
+      config = p0_web_map_config,
+      out_file = file.path(p0_web_map_config[["out_dir"]], "wu_map_manifest.json")
+    ),
+    format = "file"
+  ),
+  # National totals by category, 1985-2020, for the stacked/faceted bar chart
+  tar_target(
+    p3_web_timeseries_json,
+    write_web_timeseries(
+      ts_tbl = p2_timeseries_tbl,
+      colors = p0_timeseries_config[["total_colors"]][[1]],
+      out_file = file.path(p0_web_map_config[["out_dir"]], "wu_timeseries.json")
+    ),
     format = "file"
   )
 )

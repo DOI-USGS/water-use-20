@@ -1,0 +1,42 @@
+{
+  "name": "water-use-20",
+  "version": "0.1.0",
+  "description": "Water use in the United States data visualization website",
+  "main": "index.html",
+  "author": "USGS Vizlab",
+  "license": "Public Domain, CC0-1.0",
+  "private": true,
+  "scripts": {
+    "dev": "vite --mode test_tier",
+    "build": "vite build --mode prod_tier",
+    "build-test": "vite build --mode test_tier",
+    "build-beta": "vite build --mode beta_tier",
+    "build-prod": "vite build --mode prod_tier",
+    "preview": "vite preview",
+    "lint": "eslint --ext .vue,.js,.jsx,.cjs,.mjs --fix",
+    "format": "prettier --write src/"
+  },
+  "dependencies": {
+    "@uswds/uswds": "3.13.0",
+    "pinia": "^3.0.4",
+    "vue": "^3.5.26",
+    "vue-router": "^4.6.4",
+    "vue-uswds": "^1.14.0"
+  },
+  "devDependencies": {
+    "@eslint/compat": "^2.0.2",
+    "@fortawesome/fontawesome-svg-core": "^7.1.0",
+    "@fortawesome/free-brands-svg-icons": "^7.1.0",
+    "@fortawesome/vue-fontawesome": "^3.1.2",
+    "@rushstack/eslint-patch": "^1.15.0",
+    "@vitejs/plugin-vue": "^6.0.3",
+    "@vue/eslint-config-prettier": "^10.2.0",
+    "d3": "^7.9.0",
+    "eslint": "^10.0.1",
+    "mobile-device-detect": "^0.4.3",
+    "prettier": "^3.7.4",
+    "sass": "1.97.1",
+    "vite": "^7.3.0",
+    "vite-svg-loader": "^5.1.0"
+  }
+}

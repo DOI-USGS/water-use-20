@@ -1,0 +1,1218 @@
+{
+  "bbox": [-3273310.41917031, -1604130.86167219, 2419265.0678918, 1720046.01654479],
+  "lines": "wu_map_lines.geojson",
+  "shapes": {
+    "region": "wu_map_regions.geojson",
+    "state": "wu_map_states.geojson"
+  },
+  "units": "millions of gallons per day",
+  "layers": [
+    {
+      "id": "irrigation",
+      "label": "Irrigation",
+      "title": "Irrigation Water Use",
+      "year": 2020,
+      "spatial_unit": "watershed (HUC12)",
+      "akhi": false,
+      "file": "wu_map_irrigation.png",
+      "colors": ["#E6DED1", "#B38C00", "#382D00"],
+      "limits": [0.001, 10],
+      "breaks": [0.001, 0.01, 0.1, 10],
+      "summary": {
+        "hover": "region",
+        "total": 110902.6,
+        "rows": [
+          {
+            "id": "18",
+            "name": "California-Nevada",
+            "mgd": 27241.68,
+            "pct": 24.56
+          },
+          {
+            "id": "14",
+            "name": "Columbia-Snake",
+            "mgd": 15407.46,
+            "pct": 13.89
+          },
+          {
+            "id": "11",
+            "name": "Central High Plains",
+            "mgd": 13845.22,
+            "pct": 12.48
+          },
+          {
+            "id": "12",
+            "name": "Southern High Plains",
+            "mgd": 12413.81,
+            "pct": 11.19
+          },
+          {
+            "id": "16",
+            "name": "Southwest Desert",
+            "mgd": 6947.38,
+            "pct": 6.26
+          },
+          {
+            "id": "5",
+            "name": "Midwest",
+            "mgd": 6850.27,
+            "pct": 6.18
+          },
+          {
+            "id": "7",
+            "name": "Mississippi Embayment",
+            "mgd": 6280.3,
+            "pct": 5.66
+          },
+          {
+            "id": "13",
+            "name": "Texas",
+            "mgd": 4166.92,
+            "pct": 3.76
+          },
+          {
+            "id": "10",
+            "name": "Northern High Plains",
+            "mgd": 3696.38,
+            "pct": 3.33
+          },
+          {
+            "id": "15",
+            "name": "Central Rockies",
+            "mgd": 3667.99,
+            "pct": 3.31
+          },
+          {
+            "id": "3",
+            "name": "Florida",
+            "mgd": 2666.31,
+            "pct": 2.4
+          },
+          {
+            "id": "9",
+            "name": "Souris-Red-Rainy",
+            "mgd": 1594.41,
+            "pct": 1.44
+          },
+          {
+            "id": "17",
+            "name": "Pacific Northwest",
+            "mgd": 1400.5,
+            "pct": 1.26
+          },
+          {
+            "id": "4",
+            "name": "Great Lakes",
+            "mgd": 1375.58,
+            "pct": 1.24
+          },
+          {
+            "id": "6",
+            "name": "Tennessee-Missouri",
+            "mgd": 1248.61,
+            "pct": 1.13
+          },
+          {
+            "id": "2",
+            "name": "Atlantic Coast",
+            "mgd": 1001.15,
+            "pct": 0.9
+          },
+          {
+            "id": "8",
+            "name": "Gulf Coast",
+            "mgd": 975.73,
+            "pct": 0.88
+          },
+          {
+            "id": "1",
+            "name": "Northeast",
+            "mgd": 122.87,
+            "pct": 0.11
+          }
+        ]
+      }
+    },
+    {
+      "id": "thermoelectric",
+      "label": "Thermoelectric",
+      "title": "Thermoelectric Water Use",
+      "year": 2020,
+      "spatial_unit": "watershed (HUC12)",
+      "akhi": false,
+      "file": "wu_map_thermoelectric.png",
+      "colors": ["#D0E7F0", "#7297B6", "#121e31"],
+      "limits": [0.001, 10],
+      "breaks": [0.001, 0.01, 0.1, 10],
+      "summary": {
+        "hover": "region",
+        "total": 78629,
+        "rows": [
+          {
+            "id": "2",
+            "name": "Atlantic Coast",
+            "mgd": 13189.43,
+            "pct": 16.77
+          },
+          {
+            "id": "1",
+            "name": "Northeast",
+            "mgd": 12942.76,
+            "pct": 16.46
+          },
+          {
+            "id": "5",
+            "name": "Midwest",
+            "mgd": 12763.4,
+            "pct": 16.23
+          },
+          {
+            "id": "6",
+            "name": "Tennessee-Missouri",
+            "mgd": 11153.78,
+            "pct": 14.19
+          },
+          {
+            "id": "4",
+            "name": "Great Lakes",
+            "mgd": 6560.62,
+            "pct": 8.34
+          },
+          {
+            "id": "3",
+            "name": "Florida",
+            "mgd": 6011.23,
+            "pct": 7.65
+          },
+          {
+            "id": "8",
+            "name": "Gulf Coast",
+            "mgd": 5931.95,
+            "pct": 7.54
+          },
+          {
+            "id": "13",
+            "name": "Texas",
+            "mgd": 5289.66,
+            "pct": 6.73
+          },
+          {
+            "id": "18",
+            "name": "California-Nevada",
+            "mgd": 2340.71,
+            "pct": 2.98
+          },
+          {
+            "id": "10",
+            "name": "Northern High Plains",
+            "mgd": 755.49,
+            "pct": 0.96
+          },
+          {
+            "id": "7",
+            "name": "Mississippi Embayment",
+            "mgd": 733.12,
+            "pct": 0.93
+          },
+          {
+            "id": "12",
+            "name": "Southern High Plains",
+            "mgd": 367.33,
+            "pct": 0.47
+          },
+          {
+            "id": "11",
+            "name": "Central High Plains",
+            "mgd": 268.73,
+            "pct": 0.34
+          },
+          {
+            "id": "15",
+            "name": "Central Rockies",
+            "mgd": 135.48,
+            "pct": 0.17
+          },
+          {
+            "id": "9",
+            "name": "Souris-Red-Rainy",
+            "mgd": 79.72,
+            "pct": 0.1
+          },
+          {
+            "id": "16",
+            "name": "Southwest Desert",
+            "mgd": 54.9,
+            "pct": 0.07
+          },
+          {
+            "id": "14",
+            "name": "Columbia-Snake",
+            "mgd": 33.37,
+            "pct": 0.04
+          },
+          {
+            "id": "17",
+            "name": "Pacific Northwest",
+            "mgd": 17.29,
+            "pct": 0.02
+          }
+        ]
+      }
+    },
+    {
+      "id": "public_supply",
+      "label": "Public supply",
+      "title": "Public Supply Water Use",
+      "year": 2020,
+      "spatial_unit": "watershed (HUC12)",
+      "akhi": false,
+      "file": "wu_map_public_supply.png",
+      "colors": ["#EADEDE", "#D57C7C", "#452222"],
+      "limits": [0.001, 10],
+      "breaks": [0.001, 0.01, 0.1, 10],
+      "summary": {
+        "hover": "region",
+        "total": 35820.8,
+        "rows": [
+          {
+            "id": "1",
+            "name": "Northeast",
+            "mgd": 7141.93,
+            "pct": 19.94
+          },
+          {
+            "id": "18",
+            "name": "California-Nevada",
+            "mgd": 5389.79,
+            "pct": 15.05
+          },
+          {
+            "id": "5",
+            "name": "Midwest",
+            "mgd": 3998.19,
+            "pct": 11.16
+          },
+          {
+            "id": "6",
+            "name": "Tennessee-Missouri",
+            "mgd": 3393.61,
+            "pct": 9.47
+          },
+          {
+            "id": "8",
+            "name": "Gulf Coast",
+            "mgd": 3361.48,
+            "pct": 9.38
+          },
+          {
+            "id": "2",
+            "name": "Atlantic Coast",
+            "mgd": 2838.77,
+            "pct": 7.92
+          },
+          {
+            "id": "3",
+            "name": "Florida",
+            "mgd": 1961.07,
+            "pct": 5.47
+          },
+          {
+            "id": "13",
+            "name": "Texas",
+            "mgd": 1355.38,
+            "pct": 3.78
+          },
+          {
+            "id": "16",
+            "name": "Southwest Desert",
+            "mgd": 1295.66,
+            "pct": 3.62
+          },
+          {
+            "id": "4",
+            "name": "Great Lakes",
+            "mgd": 1164.79,
+            "pct": 3.25
+          },
+          {
+            "id": "17",
+            "name": "Pacific Northwest",
+            "mgd": 1017.18,
+            "pct": 2.84
+          },
+          {
+            "id": "12",
+            "name": "Southern High Plains",
+            "mgd": 739.5,
+            "pct": 2.06
+          },
+          {
+            "id": "11",
+            "name": "Central High Plains",
+            "mgd": 723.06,
+            "pct": 2.02
+          },
+          {
+            "id": "14",
+            "name": "Columbia-Snake",
+            "mgd": 627.53,
+            "pct": 1.75
+          },
+          {
+            "id": "15",
+            "name": "Central Rockies",
+            "mgd": 276.84,
+            "pct": 0.77
+          },
+          {
+            "id": "9",
+            "name": "Souris-Red-Rainy",
+            "mgd": 227.77,
+            "pct": 0.64
+          },
+          {
+            "id": "7",
+            "name": "Mississippi Embayment",
+            "mgd": 169.57,
+            "pct": 0.47
+          },
+          {
+            "id": "10",
+            "name": "Northern High Plains",
+            "mgd": 138.69,
+            "pct": 0.39
+          }
+        ]
+      }
+    },
+    {
+      "id": "industrial",
+      "label": "Industrial",
+      "title": "Industrial Water Use",
+      "year": 2020,
+      "spatial_unit": "watershed (HUC12)",
+      "akhi": false,
+      "file": "wu_map_industrial.png",
+      "colors": ["#d2d5d4", "#858E8D", "#212423"],
+      "limits": [0.001, 10],
+      "breaks": [0.001, 0.01, 0.1, 10],
+      "summary": {
+        "hover": "region",
+        "total": 13133.8,
+        "rows": [
+          {
+            "id": "8",
+            "name": "Gulf Coast",
+            "mgd": 3458.1,
+            "pct": 26.33
+          },
+          {
+            "id": "6",
+            "name": "Tennessee-Missouri",
+            "mgd": 2194.89,
+            "pct": 16.71
+          },
+          {
+            "id": "1",
+            "name": "Northeast",
+            "mgd": 2024.9,
+            "pct": 15.42
+          },
+          {
+            "id": "4",
+            "name": "Great Lakes",
+            "mgd": 1899.97,
+            "pct": 14.47
+          },
+          {
+            "id": "5",
+            "name": "Midwest",
+            "mgd": 1403.07,
+            "pct": 10.68
+          },
+          {
+            "id": "2",
+            "name": "Atlantic Coast",
+            "mgd": 776.93,
+            "pct": 5.92
+          },
+          {
+            "id": "18",
+            "name": "California-Nevada",
+            "mgd": 414.81,
+            "pct": 3.16
+          },
+          {
+            "id": "12",
+            "name": "Southern High Plains",
+            "mgd": 396.38,
+            "pct": 3.02
+          },
+          {
+            "id": "13",
+            "name": "Texas",
+            "mgd": 115.59,
+            "pct": 0.88
+          },
+          {
+            "id": "17",
+            "name": "Pacific Northwest",
+            "mgd": 93.95,
+            "pct": 0.72
+          },
+          {
+            "id": "3",
+            "name": "Florida",
+            "mgd": 93.94,
+            "pct": 0.72
+          },
+          {
+            "id": "11",
+            "name": "Central High Plains",
+            "mgd": 60.47,
+            "pct": 0.46
+          },
+          {
+            "id": "7",
+            "name": "Mississippi Embayment",
+            "mgd": 53.57,
+            "pct": 0.41
+          },
+          {
+            "id": "14",
+            "name": "Columbia-Snake",
+            "mgd": 45.34,
+            "pct": 0.35
+          },
+          {
+            "id": "9",
+            "name": "Souris-Red-Rainy",
+            "mgd": 37.54,
+            "pct": 0.29
+          },
+          {
+            "id": "16",
+            "name": "Southwest Desert",
+            "mgd": 32.43,
+            "pct": 0.25
+          },
+          {
+            "id": "10",
+            "name": "Northern High Plains",
+            "mgd": 24.2,
+            "pct": 0.18
+          },
+          {
+            "id": "15",
+            "name": "Central Rockies",
+            "mgd": 7.68,
+            "pct": 0.06
+          }
+        ]
+      }
+    },
+    {
+      "id": "aquaculture",
+      "label": "Aquaculture",
+      "title": "Aquaculture Water Use",
+      "year": 2020,
+      "spatial_unit": "state",
+      "akhi": true,
+      "file": "wu_map_aquaculture.png",
+      "colors": ["#c6dedd", "#569F9F", "#244242"],
+      "limits": [30, 1000],
+      "breaks": [30, 100, 300, 1000],
+      "summary": {
+        "hover": "state",
+        "total": 11796.4,
+        "rows": [
+          {
+            "id": "ID",
+            "name": "Idaho",
+            "mgd": 3456.3,
+            "pct": 29.3
+          },
+          {
+            "id": "LA",
+            "name": "Louisiana",
+            "mgd": 1409.35,
+            "pct": 11.95
+          },
+          {
+            "id": "FL",
+            "name": "Florida",
+            "mgd": 745.86,
+            "pct": 6.32
+          },
+          {
+            "id": "WA",
+            "name": "Washington",
+            "mgd": 669.12,
+            "pct": 5.67
+          },
+          {
+            "id": "AK",
+            "name": "Alaska",
+            "mgd": 585.55,
+            "pct": 4.96
+          },
+          {
+            "id": "CA",
+            "name": "California",
+            "mgd": 551.42,
+            "pct": 4.67
+          },
+          {
+            "id": "PA",
+            "name": "Pennsylvania",
+            "mgd": 473.33,
+            "pct": 4.01
+          },
+          {
+            "id": "UT",
+            "name": "Utah",
+            "mgd": 392.4,
+            "pct": 3.33
+          },
+          {
+            "id": "NC",
+            "name": "North Carolina",
+            "mgd": 376.31,
+            "pct": 3.19
+          },
+          {
+            "id": "VA",
+            "name": "Virginia",
+            "mgd": 260.16,
+            "pct": 2.21
+          },
+          {
+            "id": "OR",
+            "name": "Oregon",
+            "mgd": 222.83,
+            "pct": 1.89
+          },
+          {
+            "id": "WI",
+            "name": "Wisconsin",
+            "mgd": 212.17,
+            "pct": 1.8
+          },
+          {
+            "id": "MN",
+            "name": "Minnesota",
+            "mgd": 199.67,
+            "pct": 1.69
+          },
+          {
+            "id": "AR",
+            "name": "Arkansas",
+            "mgd": 184.62,
+            "pct": 1.57
+          },
+          {
+            "id": "MA",
+            "name": "Massachusetts",
+            "mgd": 151.14,
+            "pct": 1.28
+          },
+          {
+            "id": "HI",
+            "name": "Hawaii",
+            "mgd": 148.48,
+            "pct": 1.26
+          },
+          {
+            "id": "CO",
+            "name": "Colorado",
+            "mgd": 139.68,
+            "pct": 1.18
+          },
+          {
+            "id": "ME",
+            "name": "Maine",
+            "mgd": 134.23,
+            "pct": 1.14
+          },
+          {
+            "id": "MO",
+            "name": "Missouri",
+            "mgd": 115.63,
+            "pct": 0.98
+          },
+          {
+            "id": "MI",
+            "name": "Michigan",
+            "mgd": 110.77,
+            "pct": 0.94
+          },
+          {
+            "id": "NJ",
+            "name": "New Jersey",
+            "mgd": 105.86,
+            "pct": 0.9
+          },
+          {
+            "id": "MS",
+            "name": "Mississippi",
+            "mgd": 103.82,
+            "pct": 0.88
+          },
+          {
+            "id": "WY",
+            "name": "Wyoming",
+            "mgd": 67.52,
+            "pct": 0.57
+          },
+          {
+            "id": "NH",
+            "name": "New Hampshire",
+            "mgd": 66.89,
+            "pct": 0.57
+          },
+          {
+            "id": "NY",
+            "name": "New York",
+            "mgd": 66.41,
+            "pct": 0.56
+          },
+          {
+            "id": "TN",
+            "name": "Tennessee",
+            "mgd": 65.38,
+            "pct": 0.55
+          },
+          {
+            "id": "NE",
+            "name": "Nebraska",
+            "mgd": 65.01,
+            "pct": 0.55
+          },
+          {
+            "id": "SD",
+            "name": "South Dakota",
+            "mgd": 64.95,
+            "pct": 0.55
+          },
+          {
+            "id": "IL",
+            "name": "Illinois",
+            "mgd": 62.84,
+            "pct": 0.53
+          },
+          {
+            "id": "MT",
+            "name": "Montana",
+            "mgd": 57.32,
+            "pct": 0.49
+          },
+          {
+            "id": "GA",
+            "name": "Georgia",
+            "mgd": 57.24,
+            "pct": 0.49
+          },
+          {
+            "id": "NM",
+            "name": "New Mexico",
+            "mgd": 53.48,
+            "pct": 0.45
+          },
+          {
+            "id": "AL",
+            "name": "Alabama",
+            "mgd": 51,
+            "pct": 0.43
+          },
+          {
+            "id": "CT",
+            "name": "Connecticut",
+            "mgd": 49.32,
+            "pct": 0.42
+          },
+          {
+            "id": "IA",
+            "name": "Iowa",
+            "mgd": 41.62,
+            "pct": 0.35
+          },
+          {
+            "id": "OH",
+            "name": "Ohio",
+            "mgd": 37.94,
+            "pct": 0.32
+          },
+          {
+            "id": "AZ",
+            "name": "Arizona",
+            "mgd": 35.91,
+            "pct": 0.3
+          },
+          {
+            "id": "WV",
+            "name": "West Virginia",
+            "mgd": 35.63,
+            "pct": 0.3
+          },
+          {
+            "id": "IN",
+            "name": "Indiana",
+            "mgd": 34.95,
+            "pct": 0.3
+          },
+          {
+            "id": "TX",
+            "name": "Texas",
+            "mgd": 30.32,
+            "pct": 0.26
+          },
+          {
+            "id": "KS",
+            "name": "Kansas",
+            "mgd": 29.85,
+            "pct": 0.25
+          },
+          {
+            "id": "VT",
+            "name": "Vermont",
+            "mgd": 19.33,
+            "pct": 0.16
+          },
+          {
+            "id": "KY",
+            "name": "Kentucky",
+            "mgd": 14.62,
+            "pct": 0.12
+          },
+          {
+            "id": "SC",
+            "name": "South Carolina",
+            "mgd": 14.2,
+            "pct": 0.12
+          },
+          {
+            "id": "OK",
+            "name": "Oklahoma",
+            "mgd": 12.54,
+            "pct": 0.11
+          },
+          {
+            "id": "MD",
+            "name": "Maryland",
+            "mgd": 7.59,
+            "pct": 0.06
+          },
+          {
+            "id": "RI",
+            "name": "Rhode Island",
+            "mgd": 5.86,
+            "pct": 0.05
+          }
+        ]
+      }
+    },
+    {
+      "id": "domestic",
+      "label": "Domestic",
+      "title": "Domestic Water Use",
+      "year": 2020,
+      "spatial_unit": "watershed (HUC12)",
+      "akhi": false,
+      "file": "wu_map_domestic.png",
+      "colors": ["#e8e3f2", "#9F8EB4", "#2c1e42"],
+      "limits": [0.001, 10],
+      "breaks": [0.001, 0.01, 0.1, 10],
+      "summary": {
+        "hover": "region",
+        "total": 4738.2,
+        "rows": [
+          {
+            "id": "1",
+            "name": "Northeast",
+            "mgd": 959.41,
+            "pct": 20.25
+          },
+          {
+            "id": "6",
+            "name": "Tennessee-Missouri",
+            "mgd": 655.98,
+            "pct": 13.84
+          },
+          {
+            "id": "2",
+            "name": "Atlantic Coast",
+            "mgd": 529.2,
+            "pct": 11.17
+          },
+          {
+            "id": "8",
+            "name": "Gulf Coast",
+            "mgd": 471.14,
+            "pct": 9.94
+          },
+          {
+            "id": "18",
+            "name": "California-Nevada",
+            "mgd": 379.81,
+            "pct": 8.02
+          },
+          {
+            "id": "5",
+            "name": "Midwest",
+            "mgd": 379.17,
+            "pct": 8
+          },
+          {
+            "id": "13",
+            "name": "Texas",
+            "mgd": 263.8,
+            "pct": 5.57
+          },
+          {
+            "id": "4",
+            "name": "Great Lakes",
+            "mgd": 188.82,
+            "pct": 3.99
+          },
+          {
+            "id": "17",
+            "name": "Pacific Northwest",
+            "mgd": 185.72,
+            "pct": 3.92
+          },
+          {
+            "id": "16",
+            "name": "Southwest Desert",
+            "mgd": 142.75,
+            "pct": 3.01
+          },
+          {
+            "id": "14",
+            "name": "Columbia-Snake",
+            "mgd": 123.18,
+            "pct": 2.6
+          },
+          {
+            "id": "12",
+            "name": "Southern High Plains",
+            "mgd": 120.3,
+            "pct": 2.54
+          },
+          {
+            "id": "15",
+            "name": "Central Rockies",
+            "mgd": 97.16,
+            "pct": 2.05
+          },
+          {
+            "id": "3",
+            "name": "Florida",
+            "mgd": 85.74,
+            "pct": 1.81
+          },
+          {
+            "id": "7",
+            "name": "Mississippi Embayment",
+            "mgd": 53.13,
+            "pct": 1.12
+          },
+          {
+            "id": "11",
+            "name": "Central High Plains",
+            "mgd": 51.28,
+            "pct": 1.08
+          },
+          {
+            "id": "9",
+            "name": "Souris-Red-Rainy",
+            "mgd": 25.99,
+            "pct": 0.55
+          },
+          {
+            "id": "10",
+            "name": "Northern High Plains",
+            "mgd": 25.63,
+            "pct": 0.54
+          }
+        ]
+      }
+    },
+    {
+      "id": "mining",
+      "label": "Mining",
+      "title": "Mining Water Use",
+      "year": 2020,
+      "spatial_unit": "watershed (HUC12)",
+      "akhi": true,
+      "file": "wu_map_mining.png",
+      "base": "wu_map_mining_base.png",
+      "colors": ["#f5e7d3", "#CE8525", "#342109"],
+      "limits": [0.001, 10],
+      "breaks": [0.001, 0.01, 0.1, 10],
+      "summary": {
+        "hover": "region",
+        "total": 3438.8,
+        "rows": [
+          {
+            "id": "1",
+            "name": "Northeast",
+            "mgd": 529.44,
+            "pct": 15.4
+          },
+          {
+            "id": "6",
+            "name": "Tennessee-Missouri",
+            "mgd": 523.41,
+            "pct": 15.22
+          },
+          {
+            "id": "5",
+            "name": "Midwest",
+            "mgd": 377.17,
+            "pct": 10.97
+          },
+          {
+            "id": "13",
+            "name": "Texas",
+            "mgd": 341.67,
+            "pct": 9.94
+          },
+          {
+            "id": "4",
+            "name": "Great Lakes",
+            "mgd": 217.79,
+            "pct": 6.33
+          },
+          {
+            "id": "18",
+            "name": "California-Nevada",
+            "mgd": 185.13,
+            "pct": 5.38
+          },
+          {
+            "id": "2",
+            "name": "Atlantic Coast",
+            "mgd": 173.5,
+            "pct": 5.05
+          },
+          {
+            "id": "14",
+            "name": "Columbia-Snake",
+            "mgd": 160.7,
+            "pct": 4.67
+          },
+          {
+            "id": "16",
+            "name": "Southwest Desert",
+            "mgd": 125.21,
+            "pct": 3.64
+          },
+          {
+            "id": "17",
+            "name": "Pacific Northwest",
+            "mgd": 123.02,
+            "pct": 3.58
+          },
+          {
+            "id": "8",
+            "name": "Gulf Coast",
+            "mgd": 118.42,
+            "pct": 3.44
+          },
+          {
+            "id": "10",
+            "name": "Northern High Plains",
+            "mgd": 98.03,
+            "pct": 2.85
+          },
+          {
+            "id": "12",
+            "name": "Southern High Plains",
+            "mgd": 95.63,
+            "pct": 2.78
+          },
+          {
+            "id": "15",
+            "name": "Central Rockies",
+            "mgd": 87.7,
+            "pct": 2.55
+          },
+          {
+            "id": "19",
+            "name": "Alaska",
+            "mgd": 80.06,
+            "pct": 2.33
+          },
+          {
+            "id": "11",
+            "name": "Central High Plains",
+            "mgd": 77.08,
+            "pct": 2.24
+          },
+          {
+            "id": "3",
+            "name": "Florida",
+            "mgd": 62.48,
+            "pct": 1.82
+          },
+          {
+            "id": "9",
+            "name": "Souris-Red-Rainy",
+            "mgd": 45.4,
+            "pct": 1.32
+          },
+          {
+            "id": "7",
+            "name": "Mississippi Embayment",
+            "mgd": 12.26,
+            "pct": 0.36
+          },
+          {
+            "id": "20",
+            "name": "Hawaii",
+            "mgd": 4.69,
+            "pct": 0.14
+          }
+        ]
+      }
+    },
+    {
+      "id": "livestock",
+      "label": "Livestock",
+      "title": "Livestock Water Use",
+      "year": 2020,
+      "spatial_unit": "watershed (HUC12)",
+      "akhi": true,
+      "file": "wu_map_livestock.png",
+      "colors": ["#e5eadf", "#7E9560", "#3f4b30"],
+      "limits": [0.001, 10],
+      "breaks": [0.001, 0.01, 0.1, 10],
+      "summary": {
+        "hover": "region",
+        "total": 1887.3,
+        "rows": [
+          {
+            "id": "5",
+            "name": "Midwest",
+            "mgd": 339,
+            "pct": 17.96
+          },
+          {
+            "id": "12",
+            "name": "Southern High Plains",
+            "mgd": 271.11,
+            "pct": 14.37
+          },
+          {
+            "id": "18",
+            "name": "California-Nevada",
+            "mgd": 180.55,
+            "pct": 9.57
+          },
+          {
+            "id": "6",
+            "name": "Tennessee-Missouri",
+            "mgd": 170.13,
+            "pct": 9.01
+          },
+          {
+            "id": "11",
+            "name": "Central High Plains",
+            "mgd": 119.26,
+            "pct": 6.32
+          },
+          {
+            "id": "2",
+            "name": "Atlantic Coast",
+            "mgd": 115.18,
+            "pct": 6.1
+          },
+          {
+            "id": "4",
+            "name": "Great Lakes",
+            "mgd": 102.56,
+            "pct": 5.43
+          },
+          {
+            "id": "1",
+            "name": "Northeast",
+            "mgd": 90.47,
+            "pct": 4.79
+          },
+          {
+            "id": "14",
+            "name": "Columbia-Snake",
+            "mgd": 89.9,
+            "pct": 4.76
+          },
+          {
+            "id": "9",
+            "name": "Souris-Red-Rainy",
+            "mgd": 85.65,
+            "pct": 4.54
+          },
+          {
+            "id": "13",
+            "name": "Texas",
+            "mgd": 85.42,
+            "pct": 4.53
+          },
+          {
+            "id": "8",
+            "name": "Gulf Coast",
+            "mgd": 84.24,
+            "pct": 4.46
+          },
+          {
+            "id": "10",
+            "name": "Northern High Plains",
+            "mgd": 57.92,
+            "pct": 3.07
+          },
+          {
+            "id": "16",
+            "name": "Southwest Desert",
+            "mgd": 32.2,
+            "pct": 1.71
+          },
+          {
+            "id": "3",
+            "name": "Florida",
+            "mgd": 24.19,
+            "pct": 1.28
+          },
+          {
+            "id": "17",
+            "name": "Pacific Northwest",
+            "mgd": 17.05,
+            "pct": 0.9
+          },
+          {
+            "id": "15",
+            "name": "Central Rockies",
+            "mgd": 15.33,
+            "pct": 0.81
+          },
+          {
+            "id": "7",
+            "name": "Mississippi Embayment",
+            "mgd": 5.55,
+            "pct": 0.29
+          },
+          {
+            "id": "20",
+            "name": "Hawaii",
+            "mgd": 1.51,
+            "pct": 0.08
+          },
+          {
+            "id": "19",
+            "name": "Alaska",
+            "mgd": 0.06,
+            "pct": 0
+          }
+        ]
+      }
+    }
+  ]
+}

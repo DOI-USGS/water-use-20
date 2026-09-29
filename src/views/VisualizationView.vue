@@ -1,0 +1,39 @@
+<template>
+  <section id="visualization-container">
+    <div
+      class="text-container"
+      :class="{ mobile: mobileView}"
+    >
+      <h1
+        class="title"
+        v-html="text.pageTitle"
+      />
+    </div>
+    <WaterUseMapSection
+      :text="text.components.WaterUseMapSection"
+    />
+    <WaterUseTrendsSection
+      :text="text.components.WaterUseTrendsSection"
+    />
+    <AuthorshipSection
+      title-level="2"
+      :authors="authors"
+    />
+  </section>
+</template>
+
+<script setup>
+  import { isMobile } from 'mobile-device-detect';
+
+  import text from "@/assets/text/text.js";
+  import authors from "@/assets/text/authors";
+  import WaterUseMapSection from '@/components/WaterUseMapSection.vue';
+  import WaterUseTrendsSection from '@/components/WaterUseTrendsSection.vue';
+  import AuthorshipSection from '@/components/AuthorshipSection.vue';
+
+  // global variables
+  const mobileView = isMobile;
+</script>
+
+<style scoped>
+</style>
