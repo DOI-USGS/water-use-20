@@ -719,11 +719,13 @@ p0_targets <- list(
       # headroom above bars so value labels fit the shorter chart
       chart_top_expand = 0.15,
       # component placement (fractions of canvas)
-      map_y = 0.39,
-      map_height = 0.50,
-      legend_y = 0.345,
+      map_y = 0.40,
+      map_height = 0.495,
+      legend_y = 0.36,
+      divider_y = 0.323,
+      divider_color = "grey75",
       chart_y = 0.02,
-      chart_height = 0.31
+      chart_height = 0.28
     )
   )
 )
