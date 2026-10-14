@@ -663,18 +663,18 @@ p0_targets <- list(
   tar_target(
     p0_social_layouts_tbl,
     tibble::tribble(
-      ~id,                   ~title,                    ~map_var,   ~style_var, ~map_layer,    ~map_year, ~map_mid_color, ~ts_type,   ~ts_key,
-      "irrigation",          "Irrigation Water Use",    "irrwdtot", "irrwdtot", "conus",       2020,      "#B38C00",      "category", "Irrigation",
-      "thermoelectric",      "Thermoelectric Water Use","tewdtot",  "tewdftot", "conus_2020",  2020,      "#7297B6",      "category", "Thermoelectric",
-      "public_supply",       "Public Supply Water Use", "pswdtot",  "pswdtot",  "conus_2020",  2020,      "#D57C7C",      "category", "Public supply",
-      "industrial",          "Industrial Water Use",    "indwdtot", "indwdtot", "conus",       2020,      "#858E8D",      "category", "Industrial",
-      "aquaculture",         "Aquaculture Water Use",   "aqwdftot", "aqwdftot", "aquaculture", 2020,      "#569F9F",      "category", "Aquaculture",
-      "domestic",            "Domestic Water Use",      "domwdtot", "domwdtot", "conus",       2020,      "#9F8EB4",      "category", "Domestic",
-      "mining",              "Mining Water Use",        "miwdtot",  "miwdtot",  "oconus",      2020,      "#CE8525",      "category", "Mining",
-      "livestock",           "Livestock Water Use",     "lswdtot",  "lswdtot",  "oconus",      2020,      "#7E9560",      "category", "Livestock",
-      "total",               "Total Water Use",         "totwdtot", "totwdtot", "total",       2020,      "#539DD5",      "total",    NA,
-      "total_groundwater",   "Total Groundwater Use",   "totwdgw",  "totwdgw",  "total_split", 2020,      NA,             "salinity", "Groundwater",
-      "total_surface_water", "Total Surface Water Use", "totwdsw",  "totwdsw",  "total_split", 2020,      NA,             "salinity", "Surface water"
+      ~id,                   ~title,                     ~map_var,   ~style_var, ~map_layer,    ~map_year, ~map_mid_color, ~ts_type,   ~ts_key,          ~map_label,
+      "irrigation",          "Irrigation Water Use",     "irrwdtot", "irrwdtot", "conus",       2020,      "#B38C00",      "category", "Irrigation",     "Mean monthly withdrawals",
+      "thermoelectric",      "Thermoelectric Water Use", "tewdtot",  "tewdftot", "conus_2020",  2020,      "#7297B6",      "category", "Thermoelectric", "Mean monthly withdrawals",
+      "public_supply",       "Public Supply Water Use",  "pswdtot",  "pswdtot",  "conus_2020",  2020,      "#D57C7C",      "category", "Public supply",  "Mean monthly withdrawals",
+      "industrial",          "Industrial Water Use",     "indwdtot", "indwdtot", "conus",       2020,      "#858E8D",      "category", "Industrial",     "Mean monthly withdrawals",
+      "aquaculture",         "Aquaculture Water Use",    "aqwdftot", "aqwdftot", "aquaculture", 2020,      "#569F9F",      "category", "Aquaculture",    "Annual withdrawals",
+      "domestic",            "Domestic Water Use",       "domwdtot", "domwdtot", "conus",       2020,      "#9F8EB4",      "category", "Domestic",       "Mean monthly withdrawals",
+      "mining",              "Mining Water Use",         "miwdtot",  "miwdtot",  "oconus",      2020,      "#CE8525",      "category", "Mining",         "Mean monthly withdrawals",
+      "livestock",           "Livestock Water Use",      "lswdtot",  "lswdtot",  "oconus",      2020,      "#7E9560",      "category", "Livestock",      "Mean monthly withdrawals",
+      "total",               "Total Water Use",          "totwdtot", "totwdtot", "total",       2020,      "#539DD5",      "total",    NA,               "Mean monthly withdrawals",
+      "total_groundwater",   "Total Groundwater Use",    "totwdgw",  "totwdgw",  "total_split", 2020,      NA,             "salinity", "Groundwater",    "Mean monthly withdrawals",
+      "total_surface_water", "Total Surface Water Use",  "totwdsw",  "totwdsw",  "total_split", 2020,      NA,             "salinity", "Surface water",  "Mean monthly withdrawals"
     )
   ),
   # Map styling per style_var, from the existing map configs
@@ -719,13 +719,19 @@ p0_targets <- list(
       # headroom above bars so value labels fit the shorter chart
       chart_top_expand = 0.15,
       # component placement (fractions of canvas)
-      map_y = 0.40,
-      map_height = 0.495,
-      legend_y = 0.36,
-      divider_y = 0.323,
+      map_y = 0.425,
+      map_height = 0.47,
+      legend_x = 0.23,
+      legend_y = 0.385,
+      divider_y = 0.335,
       divider_color = "grey75",
-      chart_y = 0.02,
-      chart_height = 0.28
+      chart_y = 0.01,
+      chart_height = 0.265,
+      # section labels for the map legend and time series
+      label_x = 0.05,
+      label_font_color = "#000000",
+      section_font_size = 9,
+      chart_label_y = 0.305
     )
   )
 )

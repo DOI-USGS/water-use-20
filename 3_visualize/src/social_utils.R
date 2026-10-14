@@ -111,10 +111,19 @@ build_social_page <- function(map, chart, layout, config, out_file) {
               size = config[["year_font_size"]]) +
     draw_plot(map + theme(legend.position = "none"), x = 0.02, y = config[["map_y"]],
               width = 0.96, height = config[["map_height"]]) +
-    draw_plot(legend, x = 0.2, y = config[["legend_y"]], width = 0.6, height = 0.04) +
+    draw_plot(legend, x = config[["legend_x"]], y = config[["legend_y"]], width = 0.6, height = 0.04) +
+    # map legend label, one word per line, centered on the color bar
+    draw_text(gsub(" ", "\n", layout[["map_label"]]), x = config[["label_x"]],
+              y = config[["legend_y"]] + 0.02, hjust = 0, vjust = 0.5, lineheight = 0.9,
+              family = config[["axis_font"]], color = config[["label_font_color"]],
+              size = config[["section_font_size"]]) +
     # divider separating the map legend from the time series
     draw_line(x = c(0.06, 0.94), y = rep(config[["divider_y"]], 2),
               color = config[["divider_color"]], linewidth = 0.5) +
+    draw_text("Annual total withdrawals", x = config[["label_x"]],
+              y = config[["chart_label_y"]], hjust = 0, vjust = 1,
+              family = config[["axis_font"]], color = config[["label_font_color"]],
+              size = config[["section_font_size"]]) +
     draw_plot(chart, x = 0.05, y = config[["chart_y"]], width = 0.9,
               height = config[["chart_height"]])
 
