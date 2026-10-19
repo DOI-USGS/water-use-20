@@ -87,6 +87,8 @@
   const formatAxis = d3.format('~s');
   // fixed axis tops for facet rows (others round up from the data); labeled in thirds
   const facetAxisTop = { Irrigation: 150000 };
+  // notes for empty bars in the by-category view: 1985 reported aquaculture within livestock
+  const facetGapNotes = [{ category: 'Aquaculture', year: 1985, lines: ['Included in', 'livestock'] }];
   const formatTotal = d3.format(',.0f');
   // 3 significant digits, e.g. 393k, so totals fit narrow bars
   const formatTotalCompact = d3.format('.3~s');
@@ -139,6 +141,7 @@
     bounds.append('g').attr('class', 'bars');
     bounds.append('g').attr('class', 'totals');
     bounds.append('g').attr('class', 'facet-labels');
+    bounds.append('g').attr('class', 'facet-notes');
 
     render(false, 0);
   }
@@ -260,6 +263,32 @@
       .text(d => d.name)
       .transition(transition)
       .attr('y', (d, i) => facetTop(i) - 12)
+      .style('opacity', faceted ? 1 : 0);
+
+    // gap notes, centered in the empty bar's slot of the facet row
+    bounds.select('.facet-notes')
+      .selectAll('text')
+      .data(facetGapNotes.filter(n => cats.some(c => c.name === n.category)), d => `${d.category}-${d.year}`)
+      .join('text')
+      .attr('class', 'chart-text facet-note')
+      .attr('text-anchor', 'middle')
+      .attr('dominant-baseline', 'middle')
+      .each(function (d) {
+        const xMid = x(d.year) + x.bandwidth() / 2;
+        // one tspan per line, offset so the block is centered on the row
+        d3.select(this)
+          .selectAll('tspan')
+          .data(d.lines)
+          .join('tspan')
+          .attr('x', xMid)
+          .attr('dy', (line, i) => i === 0 ? `${-(d.lines.length - 1) / 2 * 1.1}em` : '1.1em')
+          .text(line => line);
+      })
+      .transition(transition)
+      .attr('y', d => {
+        const i = cats.findIndex(c => c.name === d.category);
+        return facetTop(i) + facetHeights()[i] / 2;
+      })
       .style('opacity', faceted ? 1 : 0);
   }
 
@@ -402,6 +431,11 @@
     font-size: 1.7rem;
     font-weight: 700;
   }
+  :deep(.facet-note) {
+    font-size: 1.3rem;
+    font-style: italic;
+    fill: #555555;
+  }
   @media screen and (max-width: 600px) {
     :deep(.chart-text) {
       font-size: 1.2rem;
@@ -411,6 +445,10 @@
     }
     :deep(.facet-label) {
       font-size: 1.4rem;
+    }
+    // after .chart-text so it wins
+    :deep(.facet-note) {
+      font-size: 0.9rem;
     }
   }
 </style>

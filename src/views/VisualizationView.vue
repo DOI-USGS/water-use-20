@@ -18,6 +18,10 @@
     <LearnMoreSection
       :text="text.components.LearnMoreSection"
     />
+    <ReferencesSection
+      title-level="2"
+      :references="references"
+    />
     <AuthorshipSection
       title-level="2"
       :authors="authors"
@@ -30,9 +34,11 @@
 
   import text from "@/assets/text/text.js";
   import authors from "@/assets/text/authors";
+  import references from "@/assets/text/references";
   import WaterUseMapSection from '@/components/WaterUseMapSection.vue';
   import WaterUseTrendsSection from '@/components/WaterUseTrendsSection.vue';
   import LearnMoreSection from '@/components/LearnMoreSection.vue';
+  import ReferencesSection from '@/components/ReferencesSection.vue';
   import AuthorshipSection from '@/components/AuthorshipSection.vue';
 
   // global variables

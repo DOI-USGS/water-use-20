@@ -9,7 +9,7 @@ export default {
         WaterUseTrendsSection: {
             heading: "How has water use changed?",
             paragraph1: "Total withdrawals have declined since the 1980s, even as the population has grown. <b>Toggle the chart</b> to split the total into each category of use.",
-            caption: "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S. Water use totals combine saline and freshwater. In the by-category view, each category has its own scale, and taller rows mean larger withdrawals."
+            caption: "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S. Water use totals combine saline and freshwater. In the by-category view, each category has its own scale, and taller rows mean larger withdrawals. 1985 aquaculture withdrawals are included in livestock; aquaculture was reported separately starting in 1990."
         },
         LearnMoreSection: {
             heading: "Learn more",
