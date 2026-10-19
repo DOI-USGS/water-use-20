@@ -14,6 +14,8 @@
         :class="{ active: layer.id === activeId }"
         :style="{ '--swatch': layer.colors[1], '--swatch-dark': layer.colors[2] }"
         :aria-pressed="layer.id === activeId"
+        @mouseenter="mountLayer(layer.id)"
+        @focus="mountLayer(layer.id)"
         @click="activeId = layer.id"
       >
         {{ layer.label }}
@@ -42,7 +44,7 @@
         >
           <!-- split layers (e.g. mining): land base, then state lines, then data -->
           <image
-            v-for="layer in layers.filter(d => d.base)"
+            v-for="layer in mountedLayers.filter(d => d.base)"
             :key="`${layer.id}-base`"
             :href="`${mapsPath}${layer.base}`"
             x="0"
@@ -62,8 +64,9 @@
               aria-hidden="true"
             />
           </template>
+          <!-- only layers that have been shown or preloaded are mounted -->
           <image
-            v-for="layer in layers"
+            v-for="layer in mountedLayers"
             :key="layer.id"
             :href="`${mapsPath}${layer.file}`"
             x="0"
@@ -73,6 +76,7 @@
             class="wu-map-layer"
             :class="{ visible: layer.id === activeId }"
             aria-hidden="true"
+            @load="layer.id === activeId && preloadLayers()"
           />
           <!-- dims everything but the hovered area -->
           <path
@@ -202,6 +206,32 @@
   const activeId = ref(null);
   const hoveredId = ref(null);
 
+  // layers get an <image> once shown, hovered, or preloaded, so the page
+  // doesn't fetch every category's image up front
+  const mountedIds = ref([]);
+  const mountLayer = id => {
+    if (!mountedIds.value.includes(id)) mountedIds.value.push(id);
+  };
+  const mountedLayers = computed(() => layers.value.filter(d => mountedIds.value.includes(d.id)));
+
+  // after the first layer loads, fetch the rest one at a time in the background
+  let preloadStarted = false;
+  const loadImage = src => new Promise(resolve => {
+    const img = new Image();
+    img.onload = img.onerror = resolve;
+    img.src = src;
+  });
+  async function preloadLayers() {
+    if (preloadStarted || navigator.connection?.saveData) return;
+    preloadStarted = true;
+    for (const layer of layers.value) {
+      if (mountedIds.value.includes(layer.id)) continue;
+      const files = [layer.base, layer.file].filter(Boolean);
+      await Promise.all(files.map(f => loadImage(`${mapsPath}${f}`)));
+      mountLayer(layer.id);
+    }
+  }
+
   const activeLayer = computed(() => layers.value.find(d => d.id === activeId.value));
   const hoverType = computed(() => activeLayer.value?.summary.hover ?? 'region');
   const hoverNoun = computed(() => hoverType.value);
@@ -230,7 +260,10 @@
     ? `Top ${maxStateRows} states shown.`
     : '');
 
-  watch(activeId, () => { hoveredId.value = null; });
+  watch(activeId, id => {
+    hoveredId.value = null;
+    mountLayer(id);
+  });
 
   const formatValue = d3.format(',~g');
 

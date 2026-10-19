@@ -1,7 +1,7 @@
 {
   "name": "water-use-20",
   "version": "0.1.0",
-  "description": "Water use in the United States data visualization website",
+  "description": "Water use in the United States 2020",
   "main": "index.html",
   "author": "USGS Vizlab",
   "license": "Public Domain, CC0-1.0",

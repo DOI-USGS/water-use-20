@@ -40,10 +40,11 @@ web_land_layers <- function(states_sf) {
 #' @param frame named num; from `web_map_frame()`
 #' @param config tibble; `p0_web_map_config`
 #'
-#' Layers in `config$lines_below` are saved as two pngs: `_base` (land +
+#' Layers in `config$lines_below` are saved as two images: `_base` (land +
 #' shadow) and the data only (HUC12s with values, transparent elsewhere).
+#' Each is rendered to a temporary png, then written as webp.
 #'
-#' @return chr; output png path(s)
+#' @return chr; output webp path(s)
 #'
 build_web_map_layer <- function(layout, data_layers, land_layers, viz_tbl, frame, config) {
   oconus_crs <- sf::st_crs(land_layers[["oconus"]][["land"]])
@@ -69,10 +70,14 @@ build_web_map_layer <- function(layout, data_layers, land_layers, viz_tbl, frame
   aspect <- (frame[["ymax"]] - frame[["ymin"]]) / (frame[["xmax"]] - frame[["xmin"]])
   dir.create(config[["out_dir"]], showWarnings = FALSE, recursive = TRUE)
   save <- \(plot, suffix) {
-    out_file <- file.path(config[["out_dir"]], sprintf("wu_map_%s%s.png", layout[["id"]], suffix))
-    ggsave(out_file, plot, width = config[["plot_width"]],
+    out_file <- file.path(config[["out_dir"]], sprintf("wu_map_%s%s.webp", layout[["id"]], suffix))
+    # render to png, then convert to webp (much smaller for the site)
+    tmp_png <- tempfile(fileext = ".png")
+    on.exit(unlink(tmp_png), add = TRUE)
+    ggsave(tmp_png, plot, width = config[["plot_width"]],
            height = config[["plot_width"]] * aspect, dpi = config[["plot_dpi"]],
            bg = "transparent")
+    webp::write_webp(png::readPNG(tmp_png), out_file, quality = config[["webp_quality"]])
     out_file
   }
 
@@ -117,7 +122,7 @@ write_web_map_lines <- function(land_layers, states_sf, out_file) {
 #' Write the web map manifest: frame, layer files and legend styling
 #'
 #' @param layouts tibble; `p0_web_layouts_tbl`
-#' @param pngs chr; layer png paths (tracked so the manifest rebuilds with them)
+#' @param imgs chr; layer image paths (tracked so the manifest rebuilds with them)
 #' @param viz_tbl tibble; `p0_social_viz_tbl`
 #' @param frame named num; from `web_map_frame()`
 #' @param lines_file chr; GeoJSON from `write_web_map_lines()`
@@ -129,7 +134,7 @@ write_web_map_lines <- function(land_layers, states_sf, out_file) {
 #'
 #' @return chr; `out_file`
 #'
-write_web_map_manifest <- function(layouts, pngs, viz_tbl, frame, lines_file,
+write_web_map_manifest <- function(layouts, imgs, viz_tbl, frame, lines_file,
                                    summaries, shape_files, config, out_file) {
   # same palette + limits as social_map()'s continuous scale
   layers <- purrr::map(seq_len(nrow(layouts)), \(i) {
@@ -148,10 +153,10 @@ write_web_map_manifest <- function(layouts, pngs, viz_tbl, frame, lines_file,
       spatial_unit = if (layout[["map_layer"]] == "aquaculture") "state" else "watershed (HUC12)",
       # same rule social_map() uses to pick the land layer
       akhi = !grepl("^conus", layout[["map_layer"]]),
-      file = sprintf("wu_map_%s.png", layout[["id"]]),
-      # land-only png drawn under the state lines, when the layer is split
+      file = sprintf("wu_map_%s.webp", layout[["id"]]),
+      # land-only image drawn under the state lines, when the layer is split
       base = if (layout[["id"]] %in% unlist(config[["lines_below"]])) {
-        sprintf("wu_map_%s_base.png", layout[["id"]])
+        sprintf("wu_map_%s_base.webp", layout[["id"]])
       } else NULL,
       colors = unname(pal),
       limits = range(breaks),

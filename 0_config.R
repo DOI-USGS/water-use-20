@@ -740,6 +740,8 @@ p0_targets <- list(
       out_dir = "public/maps",
       plot_width = 7,
       plot_dpi = 300,
+      # lossy webp quality (0-100) for the layer images
+      webp_quality = 85,
       # padding around the OCONUS extent (fraction of width) so shadows aren't cropped
       pad_frac = 0.03,
       # layers split into a land base + data-only png, so the site can draw

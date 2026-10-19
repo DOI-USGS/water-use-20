@@ -286,9 +286,9 @@ p3_targets <- list(
     p3_web_land_layers,
     web_land_layers(p2_oconus_states_sf)
   ),
-  # One map-only png per category
+  # One map-only webp per category
   tar_target(
-    p3_web_map_pngs,
+    p3_web_map_imgs,
     build_web_map_layer(
       layout = p0_web_layouts_tbl,
       data_layers = list(
@@ -351,7 +351,7 @@ p3_targets <- list(
     p3_web_map_manifest_json,
     write_web_map_manifest(
       layouts = p0_web_layouts_tbl,
-      pngs = p3_web_map_pngs,
+      imgs = p3_web_map_imgs,
       viz_tbl = p0_social_viz_tbl,
       frame = p3_web_map_frame,
       lines_file = p3_web_map_lines_geojson,
