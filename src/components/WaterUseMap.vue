@@ -138,7 +138,7 @@
           aria-hidden="true"
         >
           <p class="legend-title">
-            Withdrawals, {{ units }}
+            Average withdrawals, {{ units }}
           </p>
           <div
             class="legend-bar"
@@ -266,7 +266,8 @@
 
   const formatValue = d3.format(',~g');
 
-  // both limits (open-ended), plus the R breaks and powers of 10 between them, on the log scale
+  // both limits, plus the R breaks and powers of 10 between them, on the log scale;
+  // values below the low limit (incl. 0) get the lowest color, so it's labeled 0 (as in the social maps)
   const legendTicks = computed(() => {
     if (!activeLayer.value) return [];
     const [lo, hi] = activeLayer.value.limits;
@@ -276,7 +277,7 @@
       .filter(v => v > lo && v < hi)
       .sort((a, b) => a - b);
     return [
-      { pct: 0, label: `≤${formatValue(lo)}` },
+      { pct: 0, label: '0' },
       ...inner.map(v => ({ pct: scale(v), label: formatValue(v) })),
       { pct: 100, label: `≥${formatValue(hi)}` }
     ];
