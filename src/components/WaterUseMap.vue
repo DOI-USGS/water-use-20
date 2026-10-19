@@ -26,8 +26,9 @@
       v-if="activeLayer"
       class="wu-map-heading"
     >
-      <h3>{{ activeLayer.label }} withdrawals, {{ activeLayer.year }}</h3>
-      <p>Estimated by {{ activeLayer.spatialUnit }}. <b>Hover over a {{ hoverNoun }}</b> to see its share.</p>
+      <!-- one title for the map + bar chart -->
+      <h3>{{ activeLayer.label }} withdrawals by {{ hoverNoun }}, {{ activeLayer.year }}</h3>
+      <p>Estimated by {{ activeLayer.spatialUnit }}. Bars show each {{ hoverNoun }}'s percent of the {{ totalLabel }}. <b>Hover over a {{ hoverNoun }}</b> to see its share.</p>
     </div>
 
     <div class="wu-map-body">
@@ -161,8 +162,6 @@
       <RankedBarChart
         v-if="activeLayer"
         class="wu-map-bars"
-        :title="`${activeLayer.label} by ${hoverNoun}`"
-        :subtitle="`Bars show each ${hoverNoun}'s percent of the ${totalLabel}`"
         :rows="barRows"
         :highlight-row="hoveredRow"
         :highlight-id="hoveredId"

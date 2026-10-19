@@ -1,9 +1,15 @@
 <template>
   <div class="ranked-bars">
-    <h4 class="ranked-title">
+    <h4
+      v-if="title"
+      class="ranked-title"
+    >
       {{ title }}
     </h4>
-    <p class="ranked-subtitle">
+    <p
+      v-if="subtitle"
+      class="ranked-subtitle"
+    >
       {{ subtitle }}
     </p>
     <!-- selected area (or overall total) callout -->
@@ -59,7 +65,7 @@
 
   // define props
   const props = defineProps({
-    title: { type: String, required: true },
+    title: { type: String, default: '' },
     subtitle: { type: String, default: '' },
     // [{ id, name, mgd, pct }], in display order
     rows: { type: Array, required: true },
