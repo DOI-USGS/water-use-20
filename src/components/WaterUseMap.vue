@@ -181,8 +181,8 @@
   import * as d3 from 'd3';
   import RankedBarChart from '@/components/RankedBarChart.vue';
 
-  // R writes the layers + manifest here (p3_web_* targets)
-  const mapsPath = `${import.meta.env.BASE_URL}maps/`;
+  // R writes the layers + manifest here (p3_web_* targets), published to S3
+  const mapsPath = `${import.meta.env.VITE_APP_S3_PROD_URL}water-use-20/maps/`;
   // svg width in viewBox units; height follows the frame aspect
   const frameWidth = 1000;
   // state lines default to white; gray where the low end of the palette is near-white

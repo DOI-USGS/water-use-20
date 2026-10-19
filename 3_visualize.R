@@ -4,6 +4,7 @@ source("3_visualize/src/sankey_utils.R")
 source("3_visualize/src/timeseries_utils.R")
 source("3_visualize/src/social_utils.R")
 source("3_visualize/src/web_utils.R")
+source("3_visualize/src/sync_to_s3.R")
 
 p3_targets <- list(
   ##### Conus locator map #####
@@ -372,5 +373,28 @@ p3_targets <- list(
       out_file = file.path(p0_web_map_config[["out_dir"]], "wu_timeseries.json")
     ),
     format = "file"
+  ),
+
+  # Publish the web map assets to S3 (the site reads them from there, not the
+  # bundle). Side-effecting prod write: tar_cue(mode = "never") keeps it out of
+  # a normal tar_make(); run it on purpose with
+  #   targets::tar_make(p3_web_maps_s3)
+  # after `aws sso login --profile <your-profile>` and setting AWS_PROFILE.
+  # Depends on all 6 web-map targets so stale output can't be published.
+  # Returns the public CloudFront URL base the site reads from.
+  tar_target(
+    p3_web_maps_s3,
+    {
+      list(
+        p3_web_map_imgs, p3_web_map_lines_geojson, p3_web_region_shapes_geojson,
+        p3_web_state_shapes_geojson, p3_web_map_manifest_json, p3_web_timeseries_json
+      )
+      sync_to_s3(
+        "3_visualize/out/maps",
+        "s3://water-visualizations-prod-website/visualizations/water-use-20/maps"
+      )
+      "https://dfi09q69oy2jm.cloudfront.net/visualizations/water-use-20/maps/"
+    },
+    cue = tar_cue(mode = "never")
   )
 )

@@ -54,8 +54,8 @@
   import * as d3 from 'd3';
   import ToggleSwitch from '@/components/ToggleSwitch.vue';
 
-  // written by R (p3_web_timeseries_json)
-  const dataUrl = `${import.meta.env.BASE_URL}maps/wu_timeseries.json`;
+  // written by R (p3_web_timeseries_json), published to S3
+  const dataUrl = `${import.meta.env.VITE_APP_S3_PROD_URL}water-use-20/maps/wu_timeseries.json`;
   const duration = 800;
   // below this chart width, use the compact layout (matches the css breakpoint)
   const compactWidth = 600;
