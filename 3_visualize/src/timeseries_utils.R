@@ -101,11 +101,8 @@ build_timeseries_page <- function(data, fill_col, fill_colors, title, config,
                hjust = 0, vjust = 1, fontfamily = config[["units_font"]],
                color = config[["title_font_color"]], size = config[["units_font_size"]]) +
     # starts at the title's left margin so the legend lines up with it
-    draw_plot(chart, x = margin_cowplot, y = config[["body_y"]],
-              width = 1 - 1.5 * margin_cowplot, height = config[["body_height"]]) +
-    draw_label(note, x = margin_cowplot, y = margin_cowplot,
-               hjust = 0, vjust = 0, fontfamily = config[["annotation_font"]],
-               color = config[["annotation_font_color"]], size = config[["note_font_size"]])
+    draw_plot(chart, x = margin_cowplot, y = margin_cowplot,
+              width = 1 - 1.5 * margin_cowplot, height = config[["body_height"]]) 
 
   ggsave(out_file, p, width = config[["plot_width"]], height = config[["plot_height"]],
          dpi = config[["plot_dpi"]], bg = "white")

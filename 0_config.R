@@ -617,8 +617,8 @@ p0_targets <- list(
       salinity_colors = list(c("Fresh" = "#539DD5", "Saline" = "#052030")),
       bar_width = 0.6,
       # chart body placement (fractions of canvas)
-      body_y = 0.1,
-      body_height = 0.74,
+      map_y = 0.1,
+      body_height = 0.8,
       plot_font = "Source Sans 3",
       title_font = paste(plot_font, "Black"),
       title_font_size = 38,
@@ -631,30 +631,7 @@ p0_targets <- list(
       annotation_font = paste(plot_font, "Regular"),
       annotation_font_color = "#000000",
       note_font_size = 15,
-      units = "millions of gallons per day",
-      # default bottom note; category_notes overrides it per category
-      map_note = paste0(
-        "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S.\n",
-        "Water use totals combine saline and freshwater."
-      ),
-      category_notes = list(c(
-        "Aquaculture" = paste0(
-          "Timeseries compiles estimates by county (1985-2015) and by state from 2018 as a proxy for 2020 for the lower 48 U.S., AK, and HI.\n",
-          "Water use totals combine saline and freshwater. Aquaculture was included in livestock in 1985."
-        ),
-        "Livestock" = paste0(
-          "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates from 2022 as a proxy for 2020 for the lower 48 U.S.\n",
-          "Water use totals combine saline and freshwater. Aquaculture was included in livestock in 1985."
-        ),
-        "Mining" = paste0(
-          "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S., AK and HI.\n",
-          "Water use totals combine saline and freshwater."
-        ),
-        "Domestic" = paste0(
-          "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S., AK and HI.\n",
-          "Water use totals combine saline and freshwater. Domestic self-supply withdrawals were assumed to be groundwater."
-        )
-      ))
+      units = "millions of gallons per day"
     )
   ),
 
