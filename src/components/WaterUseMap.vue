@@ -28,7 +28,7 @@
     >
       <!-- one title for the map + bar chart -->
       <h3>{{ activeLayer.label }} withdrawals by {{ hoverNoun }}, {{ activeLayer.year }}</h3>
-      <p>Estimated by {{ activeLayer.spatialUnit }}. Bars show each {{ hoverNoun }}'s percent of the {{ totalLabel }}. <b>Hover over a {{ hoverNoun }}</b> to see its share.</p>
+      <p>Map of {{ activeLayer.year }} withdrawals by {{ activeLayer.spatialUnit }}. Bars show each {{ hoverNoun }}’s percent of the {{ totalLabel }}. Hover over a {{ hoverNoun }} to see its share.</p>
     </div>
 
     <div class="wu-map-body">
@@ -138,7 +138,7 @@
           aria-hidden="true"
         >
           <p class="legend-title">
-            Average withdrawals, {{ units }}
+            Total {{ activeLayer.year }} withdrawals, {{ units }}
           </p>
           <div
             class="legend-bar"
@@ -180,6 +180,7 @@
   import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
   import * as d3 from 'd3';
   import RankedBarChart from '@/components/RankedBarChart.vue';
+  import text from '@/assets/text/text.js';
 
   // R writes the layers + manifest here (p3_web_* targets)
   const mapsPath = `${import.meta.env.BASE_URL}maps/`;
@@ -309,7 +310,11 @@
       frame.value = { width: frameWidth, height: (ymax - ymin) * k };
 
       units.value = manifest.units;
-      layers.value = manifest.layers.map(d => ({ ...d, spatialUnit: d.spatial_unit }));
+      layers.value = manifest.layers.map(d => ({
+        ...d,
+        label: text.categoryLabels[d.label] ?? d.label,
+        spatialUnit: d.spatial_unit
+      }));
       activeId.value = layers.value[0].id;
 
       // projected meters -> svg units, same frame as the pngs

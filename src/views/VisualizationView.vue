@@ -8,6 +8,11 @@
         class="title"
         v-html="text.pageTitle"
       />
+      <p
+        v-for="(paragraph, i) in text.intro"
+        :key="i"
+        v-html="paragraph"
+      />
     </div>
     <WaterUseMapSection
       :text="text.components.WaterUseMapSection"
@@ -17,6 +22,9 @@
     />
     <LearnMoreSection
       :text="text.components.LearnMoreSection"
+    />
+    <AccessingDataSection
+      :text="text.components.AccessingDataSection"
     />
     <ReferencesSection
       title-level="2"
@@ -38,6 +46,7 @@
   import WaterUseMapSection from '@/components/WaterUseMapSection.vue';
   import WaterUseTrendsSection from '@/components/WaterUseTrendsSection.vue';
   import LearnMoreSection from '@/components/LearnMoreSection.vue';
+  import AccessingDataSection from '@/components/AccessingDataSection.vue';
   import ReferencesSection from '@/components/ReferencesSection.vue';
   import AuthorshipSection from '@/components/AuthorshipSection.vue';
 

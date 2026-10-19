@@ -2,7 +2,7 @@
   <div class="wu-trends">
     <div class="wu-trends-header">
       <h3>Water withdrawals, {{ yearRange }}</h3>
-      <p>Millions of gallons per day, lower 48 United States</p>
+      <p>Annual total water use in millions of gallons per day across the lower 48 U.S.</p>
       <ToggleSwitch
         v-model="isFaceted"
         class="wu-trends-toggle"
@@ -19,16 +19,16 @@
         class="wu-trends-legend"
         aria-hidden="true"
       >
-      <li
-        v-for="cat in categories"
-        :key="cat.name"
-      >
-        <span
-          class="swatch"
-          :style="{ background: cat.color }"
-        />
-        {{ cat.name }}
-      </li>
+        <li
+          v-for="cat in categories"
+          :key="cat.name"
+        >
+          <span
+            class="swatch"
+            :style="{ background: cat.color }"
+          />
+          {{ displayName(cat.name) }}
+        </li>
       </ul>
     </Transition>
     <div
@@ -53,6 +53,10 @@
   import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
   import * as d3 from 'd3';
   import ToggleSwitch from '@/components/ToggleSwitch.vue';
+  import text from '@/assets/text/text.js';
+
+  // shown name for a category (data keys stay as-is, e.g. Domestic -> Domestic self-supply)
+  const displayName = name => text.categoryLabels[name] ?? name;
 
   // written by R (p3_web_timeseries_json)
   const dataUrl = `${import.meta.env.BASE_URL}maps/wu_timeseries.json`;
@@ -81,7 +85,7 @@
   const tooltip = ref(null);
   const tooltipEl = ref(null);
 
-  const yearRange = computed(() => years.value.length ? `${d3.min(years.value)}–${d3.max(years.value)}` : '');
+  const yearRange = computed(() => years.value.length ? `${d3.min(years.value)} to ${d3.max(years.value)}` : '');
 
   let data, stacked, svg, width, resizeObserver;
   const formatAxis = d3.format('~s');
@@ -264,7 +268,7 @@
       .attr('class', 'facet-label')
       .attr('x', 0)
       .attr('fill', d => d3.color(d.color).darker(0.6))
-      .text(d => d.name)
+      .text(d => displayName(d.name))
       .transition(transition)
       .attr('y', (d, i) => facetTop(i) - 12)
       .style('opacity', faceted ? 1 : 0);
@@ -308,7 +312,7 @@
       x: px,
       y: py,
       color: d3.color(cat.color).darker(1.5).formatHex(),
-      text: isFaceted.value ? value : `${d.key}: ${value}`
+      text: isFaceted.value ? value : `${displayName(d.key)}: ${value}`
     };
     // once rendered, keep the centered tooltip inside the chart on both sides
     nextTick(() => {

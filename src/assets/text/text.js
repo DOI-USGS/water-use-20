@@ -1,15 +1,27 @@
 export default {
     pageTitle: "Water use in the<br>United States",
+    intro: [
+        "Since 1950, the USGS has regularly produced nationwide water-use data, creating one of the most comprehensive pictures of how water is used across the United States. Building on this rich historical record, these data give water managers a critical foundation to evaluate long-term trends, plan strategically, and identify and quantify water availability so they can design more adaptive, resilient water management strategies.",
+        "An understanding of where, when, why, and how much water is withdrawn for human use is fundamental to understanding the Nation's water availability."
+    ],
+    // display names for categories whose data name differs (data keys stay as-is)
+    categoryLabels: {
+        Domestic: "Domestic self-supply"
+    },
     components: {
         WaterUseMapSection: {
-            heading: "Where is water withdrawn?",
-            paragraph1: "Water is withdrawn for many uses, and where it is withdrawn depends on the use. <b>Select a category</b> to see withdrawals for that use across the United States.",
-            caption: "Maps show 2020 withdrawals in millions of gallons per day, combining saline and freshwater. Most categories are modeled by watershed (HUC12) for the lower 48 U.S.; mining and livestock also include Alaska and Hawaii, and aquaculture is compiled by state (2018, as a proxy for 2020). Livestock uses 2022 estimates as a proxy for 2020. Bars show each hydrologic region's (or, for aquaculture, each state's) percent of the category total."
+            heading: "Where water is withdrawn in the lower 48 states",
+            paragraph1: "How we use water varies widely across the country. The following maps show the distribution of water use by category and hydrologic region. <b>Select a category</b> to see withdrawals for that use across the U.S., and <b>hover over a region</b> to highlight the region’s water use share.",
+            caption: "Maps show total withdrawals from January 1 through December 31, 2020, in millions of gallons per day. Total withdrawals include both saline and freshwater. Most categories are modeled by watershed (HUC12) for the lower 48 U.S.; mining and livestock also include Alaska and Hawaii, and aquaculture is compiled by state (2018, as a proxy for 2020). Livestock uses 2022 estimates as a proxy for 2020."
         },
         WaterUseTrendsSection: {
-            heading: "How has water use changed?",
-            paragraph1: "Total withdrawals have declined since the 1980s, even as the population has grown. <b>Toggle the chart</b> to split the total into each category of use.",
-            caption: "Timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S. Water use totals combine saline and freshwater. In the by-category view, each category has its own scale, and taller rows mean larger withdrawals. 1985 aquaculture withdrawals are included in livestock; aquaculture was reported separately starting in 1990."
+            heading: "Water use withdrawals through time",
+            paragraph1: "For more than 70 years, USGS has delivered national water use information that makes U.S. water demand visible, comparable, and understandable across sectors and regions. Through USGS Water Use Circulars published on 5-yr cycles, downloadable datasets, and tools like the National Water Availability Assessment Data Companion, the USGS has turned raw accounting of withdrawals and consumptive use into a long-term, consistently organized record for agencies, communities, and the public. <b>Toggle the chart</b> below to split the total use into each category of use.",
+            caption: "Timeseries showing total annual water use every 5 years from 1985 to 2020. This timeseries combines compiled estimates by county (1985-2015) and modeled estimates (2020) for the lower 48 U.S. Water use totals combine saline and freshwater. In the by-category view, each category has its own scale, and taller rows mean larger withdrawals. 1985 aquaculture withdrawals are included in livestock; aquaculture was reported separately starting in 1990. Water use data available prior to 1985 are not shown above given varying spatial scales and categories compared to data released from 1985 to 2020."
+        },
+        AccessingDataSection: {
+            heading: "Accessing Water Use Data",
+            paragraph1: "Monthly water use estimates for 2000 through 2020 are available for the three largest categories of use in the United States through the <a href=\"https://water.usgs.gov/nwaa-data/\" target=\"_blank\">National Water Availability Assessment Data Companion</a>. The remaining five categories have been released on ScienceBase by category: Domestic self-supplied (<a href=\"https://doi.org/10.5066/P13BILQT\" target=\"_blank\">https://doi.org/10.5066/P13BILQT</a>), industrial (<a href=\"https://doi.org/10.5066/P14WTLVD\" target=\"_blank\">https://doi.org/10.5066/P14WTLVD</a>), livestock (<a href=\"https://doi.org/10.5066/P1YUVSRN\" target=\"_blank\">https://doi.org/10.5066/P1YUVSRN</a>), aquaculture (<a href=\"https://doi.org/10.5066/P143KF7U\" target=\"_blank\">https://doi.org/10.5066/P143KF7U</a>), and mining (<a href=\"https://doi.org/10.5066/P13CH3KR\" target=\"_blank\">https://doi.org/10.5066/P13CH3KR</a>). Historic 1985 to 2015 aggregated water use data (county and watershed-level) are available through ScienceBase (<a href=\"https://doi.org/10.5066/P14Q6AVK\" target=\"_blank\">https://doi.org/10.5066/P14Q6AVK</a>). Data from 1950 to 1980 are <a href=\"https://www.sciencebase.gov/catalog/item/584f00cee4b0260a373819db\" target=\"_blank\">available</a> by state, with varying categories estimated depending on the year. Learn more about <a href=\"https://www.usgs.gov/mission-areas/water-resources/science/accessing-water-use-data\" target=\"_blank\">Accessing USGS Water Data</a>."
         },
         LearnMoreSection: {
             heading: "Learn more",
@@ -21,7 +33,7 @@ export default {
                 { id: "public_supply", label: "Public supply", href: "https://www.usgs.gov/mission-areas/water-resources/science/public-supply-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/IMG_2480.jpg" },
                 { id: "industrial", label: "Industrial", href: "https://www.usgs.gov/mission-areas/water-resources/science/industrial-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/cressler-brunswickcellulose.jpg" },
                 { id: "aquaculture", label: "Aquaculture", href: "https://www.usgs.gov/mission-areas/water-resources/science/aquaculture-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/ars-usda-k10598-1-catfish.jpg" },
-                { id: "domestic", label: "Domestic", href: "https://www.usgs.gov/mission-areas/water-resources/science/domestic-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/wudo-homewell.jpg" },
+                { id: "domestic", label: "Domestic self-supply", href: "https://www.usgs.gov/mission-areas/water-resources/science/domestic-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/wudo-homewell.jpg" },
                 { id: "mining", label: "Mining", href: "https://www.usgs.gov/mission-areas/water-resources/science/mining-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/mining_drag_bucket.jpg" },
                 { id: "livestock", label: "Livestock", href: "https://www.usgs.gov/mission-areas/water-resources/science/livestock-water-use", image: "https://d9-wret.s3.us-west-2.amazonaws.com/assets/palladium/production/s3fs-public/thumbnails/image/NRCSGA02034.jpg" }
             ]
