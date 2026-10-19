@@ -23,10 +23,10 @@
       <div>
         <div
           v-for="reference in references.references"
-          :key="reference.num"
+          :key="reference.link"
         >
           <p>
-            <span v-html="reference.num" />. <span v-html="reference.authors" /> (<span v-html="reference.year" />). <a
+            <span v-html="reference.authors" /> (<span v-html="reference.year" />). <a
               :href="reference.link"
               target="_blank"
             ><span v-html="reference.title" /></a>
