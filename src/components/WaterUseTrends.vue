@@ -90,8 +90,8 @@
   // notes on 1985 bars in the by-category view: 1985 reported aquaculture within livestock
   const facetGapNotes = [
     { category: 'Aquaculture', year: 1985, lines: ['Included in', 'livestock'] },
-    // white so it reads on the bar
-    { category: 'Livestock', year: 1985, lines: ['Includes', 'aquaculture'], color: '#ffffff' }
+    // white so it reads on the bar; smaller on phones so "aquaculture" fits in the narrow bar
+    { category: 'Livestock', year: 1985, lines: ['Includes', 'aquaculture'], color: '#ffffff', compactSize: '0.6rem' }
   ];
   const formatTotal = d3.format(',.0f');
   // 3 significant digits, e.g. 393k, so totals fit narrow bars
@@ -277,6 +277,7 @@
       .attr('class', 'chart-text facet-note')
       // inline style so a per-note color overrides the css grey
       .style('fill', d => d.color ?? null)
+      .style('font-size', d => compact && d.compactSize ? d.compactSize : null)
       .attr('text-anchor', 'middle')
       .attr('dominant-baseline', 'middle')
       .each(function (d) {
