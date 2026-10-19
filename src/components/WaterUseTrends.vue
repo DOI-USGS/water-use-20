@@ -87,8 +87,12 @@
   const formatAxis = d3.format('~s');
   // fixed axis tops for facet rows (others round up from the data); labeled in thirds
   const facetAxisTop = { Irrigation: 150000 };
-  // notes for empty bars in the by-category view: 1985 reported aquaculture within livestock
-  const facetGapNotes = [{ category: 'Aquaculture', year: 1985, lines: ['Included in', 'livestock'] }];
+  // notes on 1985 bars in the by-category view: 1985 reported aquaculture within livestock
+  const facetGapNotes = [
+    { category: 'Aquaculture', year: 1985, lines: ['Included in', 'livestock'] },
+    // white so it reads on the bar
+    { category: 'Livestock', year: 1985, lines: ['Includes', 'aquaculture'], color: '#ffffff' }
+  ];
   const formatTotal = d3.format(',.0f');
   // 3 significant digits, e.g. 393k, so totals fit narrow bars
   const formatTotalCompact = d3.format('.3~s');
@@ -265,12 +269,14 @@
       .attr('y', (d, i) => facetTop(i) - 12)
       .style('opacity', faceted ? 1 : 0);
 
-    // gap notes, centered in the empty bar's slot of the facet row
+    // notes, centered in the bar's slot of the facet row (on top of the bar when there is one)
     bounds.select('.facet-notes')
       .selectAll('text')
       .data(facetGapNotes.filter(n => cats.some(c => c.name === n.category)), d => `${d.category}-${d.year}`)
       .join('text')
       .attr('class', 'chart-text facet-note')
+      // inline style so a per-note color overrides the css grey
+      .style('fill', d => d.color ?? null)
       .attr('text-anchor', 'middle')
       .attr('dominant-baseline', 'middle')
       .each(function (d) {
@@ -435,6 +441,8 @@
     font-size: 1.3rem;
     font-style: italic;
     fill: #555555;
+    // let hovers reach the bar underneath, so its tooltip still shows
+    pointer-events: none;
   }
   @media screen and (max-width: 600px) {
     :deep(.chart-text) {
