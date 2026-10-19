@@ -525,6 +525,10 @@
       padding: 0.6rem 0.6rem;
       font-size: 1.5rem;
     }
+    // title stays centered; the multi-line subtitle reads better left-aligned on phones
+    .wu-map-heading p {
+      text-align: left;
+    }
     .wu-map-legend .legend-title {
       font-size: 1.6rem;
     }
