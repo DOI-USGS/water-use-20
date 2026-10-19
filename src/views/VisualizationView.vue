@@ -34,6 +34,14 @@
       title-level="2"
       :authors="authors"
     />
+    <div
+      class="text-container"
+      :class="{ mobile: mobileView}"
+    >
+      <p class="page-dates">
+        Published {{ text.published }} · Last updated {{ text.lastUpdated }}
+      </p>
+    </div>
   </section>
 </template>
 
@@ -55,4 +63,12 @@
 </script>
 
 <style scoped>
+  /* extra room above (separates it from the credits), none below (sits close to the footer links) */
+  .page-dates {
+    margin: 4rem 0 0 0;
+    padding-bottom: 0;
+    font-size: 1.6rem;
+    font-style: italic;
+    color: #555555;
+  }
 </style>

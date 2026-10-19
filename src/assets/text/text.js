@@ -4,6 +4,9 @@ export default {
         "Since 1950, the USGS has regularly produced nationwide water-use data, creating one of the most comprehensive pictures of how water is used across the United States. Building on this rich historical record, these data give water managers a critical foundation to evaluate long-term trends, plan strategically, and identify and quantify water availability so they can design more adaptive, resilient water management strategies.",
         "An understanding of where, when, why, and how much water is withdrawn for human use is fundamental to understanding the Nation's water availability."
     ],
+    // shown below the authorship section; update lastUpdated when the site changes
+    published: "TBD",
+    lastUpdated: "October 19, 2026",
     // display names for categories whose data name differs (data keys stay as-is)
     categoryLabels: {
         Domestic: "Domestic self-supply"
