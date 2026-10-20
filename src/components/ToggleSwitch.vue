@@ -1,12 +1,6 @@
 <template>
-  <div
-    class="checkbox_wrap toggle-container"
-    aria-label="Toggle container"
-  >
-    <label
-      class="toggle-label"
-      aria-hidden="true"
-    >
+  <div class="checkbox_wrap toggle-container">
+    <label class="toggle-label">
       <!-- Left label for either/or use case -->
       <span 
         v-if="leftLabel" 
@@ -17,12 +11,13 @@
         {{ leftLabel }}
       </span>
       
-      <!-- Toggle switch -->
-      <input 
-        type="checkbox" 
-        class="toggle-input" 
+      <!-- Toggle switch: visually hidden but focusable; screen readers announce it as an on/off switch -->
+      <input
+        type="checkbox"
+        role="switch"
+        class="toggle-input"
         :checked="modelValue"
-        aria-hidden="true" 
+        :aria-label="accessibleName"
         @change="$emit('update:modelValue', !modelValue)"
       >
       <span 
@@ -54,8 +49,16 @@
 </template>
 
 <script setup>
-defineProps({
+import { computed } from 'vue';
+
+const props = defineProps({
   modelValue: Boolean, // v-model binding for toggle state
+
+  // accessible name for screen readers; defaults to the "on" label
+  ariaLabel: {
+    type: String,
+    default: ''
+  },
 
   // optional props for either/or labels
   leftLabel: {
@@ -88,6 +91,9 @@ defineProps({
 });
 
 defineEmits(['update:modelValue']);
+
+// checked = the right (or single) label, so that's what the switch is named after
+const accessibleName = computed(() => props.ariaLabel || props.label || props.rightLabel || 'Toggle');
 </script>
 
 <style scoped>
@@ -116,17 +122,24 @@ defineEmits(['update:modelValue']);
 .toggle-text.tactive {
   color: var(--black-soft); /* active label is black */
 }
-.toggle-input:focus-visible {
-  outline: none; /* removes focus outline */
-}
-
-.toggle-label:focus-visible {
-  outline: none; /* removes focus outline */
-}
-
-/* toggle input (hidden) */
+/* toggle input: visually hidden but still focusable and read by screen readers
+   (display: none would remove it from both) */
 .toggle-input {
-  display: none;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* focus ring on the visible slider when tabbing to the hidden input */
+.toggle-input:focus-visible + .toggle-slider {
+  outline: 2px solid var(--black-soft);
+  outline-offset: 3px;
 }
 
 /* toggle slider styles */
