@@ -78,8 +78,8 @@
     }
   });
 
-  // bubble tint/ring uses each category's map color
-  const manifestPath = `${import.meta.env.BASE_URL}maps/wu_map_manifest.json`;
+  // bubble tint/ring uses each category's map color, published to S3
+  const manifestPath = `${import.meta.env.VITE_APP_S3_PROD_URL}water-use-20/maps/wu_map_manifest.json`;
   // space between bubble and its label
   const labelGap = 10;
   // room below each bubble for the label
