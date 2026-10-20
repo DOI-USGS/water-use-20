@@ -31,6 +31,26 @@
         </li>
       </ul>
     </Transition>
+    <!-- screen reader version of the color key (the drawn key and tooltip are hidden from them) -->
+    <div
+      v-if="categories.length"
+      class="sr-only"
+    >
+      <p v-if="!isFaceted">
+        Chart legend: each bar is split into {{ categories.length }} water use categories, stacked from the bottom up in this order:
+      </p>
+      <p v-else>
+        Chart legend: one row per water use category, each on its own scale, from top to bottom in this order:
+      </p>
+      <ul>
+        <li
+          v-for="cat in categories"
+          :key="cat.name"
+        >
+          {{ displayName(cat.name) }}
+        </li>
+      </ul>
+    </div>
     <div
       ref="chartContainer"
       class="wu-trends-chart"
@@ -380,6 +400,18 @@
     justify-content: center;
     font-size: 1.8rem;
     margin-bottom: 2.4rem;
+  }
+  // read by screen readers but not shown
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
   .wu-trends-legend {
     display: flex;
