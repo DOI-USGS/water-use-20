@@ -6,7 +6,7 @@ export default {
     ],
     // shown below the authorship section; update lastUpdated when the site changes
     published: "TBD",
-    lastUpdated: "October 19, 2026",
+    lastUpdated: "October 20, 2026",
     // display names for categories whose data name differs (data keys stay as-is)
     categoryLabels: {
         Domestic: "Domestic self-supply"
