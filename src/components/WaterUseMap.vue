@@ -132,6 +132,23 @@
         </svg>
 
         <!-- continuous log legend, matching the R color scale -->
+        <!-- screen reader version of the legend below (the drawn legend is hidden from them) -->
+        <div
+          v-if="activeLayer"
+          class="sr-only"
+        >
+          <p>
+            Map legend: total {{ activeLayer.year }} withdrawals, in {{ units }}, on a logarithmic color scale. Darker colors mean larger withdrawals.
+          </p>
+          <ul>
+            <li
+              v-for="(tick, i) in legendTicks"
+              :key="tick.label"
+            >
+              {{ tick.srLabel }}<template v-if="i === 0">, lightest color</template><template v-else-if="i === legendTicks.length - 1">, darkest color</template>
+            </li>
+          </ul>
+        </div>
         <div
           v-if="activeLayer"
           class="wu-map-legend"
@@ -277,10 +294,11 @@
     const inner = [...new Set([...powers, ...(activeLayer.value.breaks ?? [])])]
       .filter(v => v > lo && v < hi)
       .sort((a, b) => a - b);
+    // srLabel spells out "≥" for screen readers
     return [
-      { pct: 0, label: '0' },
-      ...inner.map(v => ({ pct: scale(v), label: formatValue(v) })),
-      { pct: 100, label: `≥${formatValue(hi)}` }
+      { pct: 0, label: '0', srLabel: '0' },
+      ...inner.map(v => ({ pct: scale(v), label: formatValue(v), srLabel: formatValue(v) })),
+      { pct: 100, label: `≥${formatValue(hi)}`, srLabel: `${formatValue(hi)} or more` }
     ];
   });
 
@@ -483,6 +501,18 @@
     transition: stroke 400ms ease;
     stroke-linejoin: round;
     stroke-linecap: round;
+  }
+  // read by screen readers but not shown
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
   }
   .wu-map-legend {
     width: min(640px, 100%);
