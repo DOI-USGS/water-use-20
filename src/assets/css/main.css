@@ -1,0 +1,50 @@
+@import './base.css';
+@import './common.css'; /* USGS Viz ID Stylesheet */
+@import './custom.css'; /* USGS Viz ID Stylesheet */
+
+/* whole page except header fit within viewport - no scrolling */
+#app {
+  /* height: calc(100vh + 87px); 87 is the height of the USGS header */
+  margin: 0 auto;
+}
+
+/* css styles specific to page content exclusive of header and footer*/
+/* NOT component-specific */
+#visualization-container {
+  margin: 6rem 0 2rem 0;
+}
+.title {
+  font-family: sans-serif; /* This is fallback font for old browsers */
+  font-family: var(--title-font);
+  color: var(--color-title-text);
+  text-align: center;
+  font-size: 7rem;
+  line-height: 1.1;
+  padding: 0;
+  margin-bottom: 6rem;
+}
+@media screen and (max-width: 600px) {
+  #visualization-container {
+    margin-top: 3.6rem;
+  }
+  .title {
+    font-size: 4.4rem;
+    margin-bottom: 3.6rem;
+  }
+}
+/* set color of links throughout */
+a {
+  color: var(--color-link);
+}
+/* sets width of text column throughout components (~700px of text + gutters) */
+.text-container {
+  max-width: calc(70rem + 2 * var(--space-gutter));
+  padding: 0 var(--space-gutter);
+  margin: 0 auto 0 auto;
+}
+/* sets max-width of figure elements throughout components */
+.figure-container {
+  max-width: calc(150rem + 2 * var(--space-gutter));
+  padding: 0 var(--space-gutter);
+  margin: 0 auto 0 auto;
+}

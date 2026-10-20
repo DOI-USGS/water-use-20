@@ -74,3 +74,8 @@ sb.vault/users/*
 node_modules
 node_modules
 .Rproj.user
+
+# Website build
+dist
+dist-ssr
+*.local

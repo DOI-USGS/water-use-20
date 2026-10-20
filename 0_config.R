@@ -702,5 +702,29 @@ p0_targets <- list(
       chart_y = 0.02,
       chart_height = 0.31
     )
+  ),
+
+  ##### Website interactive map layers #####
+  # The 8 category layouts, drawn map-only in one shared OCONUS frame
+  tar_target(
+    p0_web_layouts_tbl,
+    dplyr::filter(p0_social_layouts_tbl, ts_type == "category")
+  ),
+  tar_target(
+    p0_web_map_config,
+    tibble(
+      # written into pipeline out/, then published to S3 (see p3_web_maps_s3)
+      out_dir = "3_visualize/out/maps",
+      plot_width = 7,
+      plot_dpi = 300,
+      # lossy webp quality (0-100) for the layer images
+      webp_quality = 85,
+      # padding around the OCONUS extent (fraction of width) so shadows aren't cropped
+      pad_frac = 0.03,
+      # layers split into a land base + data-only png, so the site can draw
+      # state lines between them
+      lines_below = list("mining"),
+      units = "millions of gallons per day"
+    )
   )
 )
