@@ -616,5 +616,54 @@ p2_targets <- list(
       out_file = file.path(p0_processed_wu_data_dir, "timeseries_groundwater_salinity_summary.txt")
     ),
     format = "file"
+  ),
+  # Total by salinity, 1985-2020: groundwater + surface water salinity tables
+  # (2020 saline = thermoelectric + mining)
+  tar_target(
+    p2_timeseries_total_salinity_tbl,
+    dplyr::bind_rows(p2_timeseries_gw_salinity_tbl, p2_timeseries_sw_salinity_tbl) |>
+      dplyr::summarise(value = sum(value), .by = c(year, salinity)) |>
+      dplyr::arrange(year, salinity)
+  ),
+  tar_target(
+    p2_timeseries_total_salinity_csv,
+    write_timeseries_csv(
+      data = p2_timeseries_total_salinity_tbl,
+      fill_col = "salinity",
+      out_file = file.path(p0_processed_wu_data_dir, "timeseries_total_salinity_1985_2020.csv")
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p2_timeseries_total_salinity_summary_txt,
+    build_timeseries_summary_text(
+      data = p2_timeseries_total_salinity_tbl,
+      label = "Total",
+      fill_col = "salinity",
+      years = p0_timeseries_config[["years"]][[1]],
+      out_file = file.path(p0_processed_wu_data_dir, "timeseries_total_salinity_summary.txt")
+    ),
+    format = "file"
+  ),
+  # Total by source (groundwater vs surface water), 1985-2020
+  tar_target(
+    p2_timeseries_total_source_csv,
+    write_timeseries_csv(
+      data = p2_timeseries_tbl,
+      fill_col = "source",
+      out_file = file.path(p0_processed_wu_data_dir, "timeseries_total_source_1985_2020.csv")
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p2_timeseries_total_source_summary_txt,
+    build_timeseries_summary_text(
+      data = p2_timeseries_tbl,
+      label = "Total",
+      fill_col = "source",
+      years = p0_timeseries_config[["years"]][[1]],
+      out_file = file.path(p0_processed_wu_data_dir, "timeseries_total_source_summary.txt")
+    ),
+    format = "file"
   )
 )

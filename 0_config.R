@@ -615,6 +615,8 @@ p0_targets <- list(
       )),
       # groundwater salinity chart; mid + dark swatch of the total palette
       salinity_colors = list(c("Fresh" = "#539DD5", "Saline" = "#052030")),
+      # total-by-source chart, stack order; same as the social total layout
+      source_colors = list(c("Surface water" = "#539DD5", "Groundwater" = "#052030")),
       bar_width = 0.6,
       # chart body placement (fractions of canvas)
       map_y = 0.1,

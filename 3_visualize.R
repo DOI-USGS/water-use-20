@@ -238,6 +238,32 @@ p3_targets <- list(
     ),
     format = "file"
   ),
+  # Total, stacked by salinity (fresh vs saline)
+  tar_target(
+    p3_timeseries_total_salinity_png,
+    build_timeseries_page(
+      data = p2_timeseries_total_salinity_tbl,
+      fill_col = "salinity",
+      fill_colors = p0_timeseries_config[["salinity_colors"]][[1]],
+      title = "Total withdrawals by salinity, 1985–2020",
+      config = p0_timeseries_config,
+      out_file = "3_visualize/out/timeseries_total_salinity_1985_2020.png"
+    ),
+    format = "file"
+  ),
+  # Total, stacked by source (groundwater vs surface water)
+  tar_target(
+    p3_timeseries_total_source_png,
+    build_timeseries_page(
+      data = p2_timeseries_tbl,
+      fill_col = "source",
+      fill_colors = p0_timeseries_config[["source_colors"]][[1]],
+      title = "Total withdrawals by source, 1985–2020",
+      config = p0_timeseries_config,
+      out_file = "3_visualize/out/timeseries_total_source_1985_2020.png"
+    ),
+    format = "file"
+  ),
   ##### Social media layouts (4:5, map + time series) #####
   tar_target(
     p3_social_pngs,
