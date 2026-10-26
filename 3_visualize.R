@@ -183,18 +183,17 @@ p3_targets <- list(
     build_sankey_page(
       flows = p2_sankey_flows_tbl,
       config = p0_sankey_config,
-      out_file = "3_visualize/out/sankey_source_use_2020.png",
-      style = "web"
+      out_file = "3_visualize/out/sankey_source_use_2020.png"
     ),
     format = "file"
   ),
+  # 4:5 social version, top-to-bottom, with space for category icons
   tar_target(
     p3_sankey_source_use_socials_png,
     build_sankey_page(
       flows = p2_sankey_flows_tbl,
-      config = p0_sankey_config,
-      out_file = "3_visualize/out/social_sankey_source_use_2020.png",
-      style = "social"
+      config = p0_sankey_social_config,
+      out_file = "3_visualize/out/social_sankey_source_use_2020.png"
     ),
     format = "file"
   ),

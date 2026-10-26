@@ -523,13 +523,26 @@ p0_targets <- list(
       # blank margin left/right of the diagram, as a fraction of its width
       x_expand_left = 0.1,
       x_expand_right = 0.12,
-      # vertical placement of the diagram body within the canvas (fractions)
+      # placement of the diagram body within the canvas (fractions)
+      body_x = 0,
       body_y = 0.09,
+      body_width = 1,
       body_height = 0.82,
+      # flow left-to-right (FALSE) or top-to-bottom (TRUE)
+      vertical = FALSE,
       plot_font = "Source Sans 3",
       title_font = paste(plot_font, "Black"),
       title_font_size = 38,
       title_font_color = "#000000",
+      title_lineheight = 1.2,
+      # title alignment (0 = left at the margin, 0.5 = centered) and top position
+      title_hjust = 0,
+      title_y = 0.96,
+      # optional subtitle under the title ("" for none)
+      subtitle_text = "",
+      subtitle_font = paste(plot_font, "Regular"),
+      subtitle_font_size = 15,
+      subtitle_y = 0.915,
       annotation_font = paste(plot_font, "Regular"),
       annotation_font_color = "#000000",
       name_font_size = 4.4,
@@ -540,6 +553,38 @@ p0_targets <- list(
         "2020 data for public supply, thermoelectric, irrigation, domestic self-supply, industrial, and mining.\n",
         "Livestock withdrawals are from 2022 and aquaculture from 2018, used as proxies for 2020."
       )
+    )
+  ),
+  # 4:5 social version
+  tar_target(
+    p0_sankey_social_config,
+    dplyr::mutate(
+      p0_sankey_config,
+      plot_width = 4,
+      plot_height = 5,
+      plot_dpi = 300,
+      title_text = "Water Use Sources",
+      title_font = paste(plot_font, "Bold"),
+      title_font_size = 22,
+      title_hjust = 0.5,
+      title_y = 0.975,
+      subtitle_text = "2020",
+      vertical = TRUE,
+      node_gap_frac = 0.05,
+      category_floor_frac = 0.08,
+      detail_bar_gap = 0.75,
+      name_font_size = 2.8,
+      detail_font_size = 2.3,
+      share_font_size = 3,
+      x_expand_left = 0.12,
+      x_expand_right = 0.17,
+      stack_expand = 0.03,
+      # no note
+      body_x = 0.04,
+      body_y = 0.01,
+      body_width = 0.92,
+      body_height = 0.85,
+      map_note = ""
     )
   ),
 
@@ -674,7 +719,7 @@ p0_targets <- list(
     tibble(
       plot_width = 4,
       plot_height = 5,
-      plot_dpi = 270,
+      plot_dpi = 300,
       background_color = "#FFFFFF",
       years = p0_timeseries_config[["years"]],
       bar_width = 0.6,
