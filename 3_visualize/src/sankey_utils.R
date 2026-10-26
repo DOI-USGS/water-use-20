@@ -304,7 +304,7 @@ build_sankey_page <- function(flows, config, out_file, style) {
   font_hoist(plot_font, silent = TRUE)
 
   layout <- build_sankey_layout(flows, config)
-  sankey_plot <- build_sankey_plot(layout, config, syle)
+  sankey_plot <- build_sankey_plot(layout, config)
 
   plot_width <- if(style == "web"){config[["plot_width"]]} else 8
   plot_height <- if(style == "web"){config[["plot_height"]]} else 10
