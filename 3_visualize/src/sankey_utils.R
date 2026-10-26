@@ -288,10 +288,11 @@ build_sankey_plot <- function(layout, config) {
 #' @param flows tibble; category, source, value (`p2_sankey_flows_tbl`)
 #' @param config tibble; `p0_sankey_config` (one row)
 #' @param out_file chr; output png path
+#' @param style chr; "social" or "web"
 #'
 #' @return chr; `out_file`
 #'
-build_sankey_page <- function(flows, config, out_file) {
+build_sankey_page <- function(flows, config, out_file, style) {
   plot_font <- config[["plot_font"]]
   title_font <- config[["title_font"]]
   annotation_font <- config[["annotation_font"]]
@@ -303,10 +304,10 @@ build_sankey_page <- function(flows, config, out_file) {
   font_hoist(plot_font, silent = TRUE)
 
   layout <- build_sankey_layout(flows, config)
-  sankey_plot <- build_sankey_plot(layout, config)
+  sankey_plot <- build_sankey_plot(layout, config, syle)
 
-  plot_width <- config[["plot_width"]]
-  plot_height <- config[["plot_height"]]
+  plot_width <- if(style == "web"){config[["plot_width"]]} else 8
+  plot_height <- if(style == "web"){config[["plot_height"]]} else 10
   plot_dpi <- config[["plot_dpi"]]
   margin_cowplot <- config[["margin_cowplot"]]
 

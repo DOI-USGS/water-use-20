@@ -183,7 +183,18 @@ p3_targets <- list(
     build_sankey_page(
       flows = p2_sankey_flows_tbl,
       config = p0_sankey_config,
-      out_file = "3_visualize/out/sankey_source_use_2020.png"
+      out_file = "3_visualize/out/sankey_source_use_2020.png",
+      style = "web"
+    ),
+    format = "file"
+  ),
+  tar_target(
+    p3_sankey_source_use_socials_png,
+    build_sankey_page(
+      flows = p2_sankey_flows_tbl,
+      config = p0_sankey_config,
+      out_file = "3_visualize/out/social_sankey_source_use_2020.png",
+      style = "social"
     ),
     format = "file"
   ),
@@ -402,15 +413,15 @@ p3_targets <- list(
   ),
 
   # Publish the web map assets to S3 (the site reads them from there, not the
-  # bundle). Side-effecting prod write: tar_cue(mode = "never") keeps it out of
+  # bundle). Side-effecting prod write: skip = TRUE keeps it out of
   # a normal tar_make(); run it on purpose with
-  #   targets::tar_make(p3_web_maps_s3)
+  #   skip = FALSE
   # after `aws sso login --profile <your-profile>` and setting AWS_PROFILE.
   # Depends on all 6 web-map targets so stale output can't be published.
   # Returns the public CloudFront URL base the site reads from.
-  tar_target(
+  tarchetypes::tar_skip(
     p3_web_maps_s3,
-    {
+    command = {
       list(
         p3_web_map_imgs, p3_web_map_lines_geojson, p3_web_region_shapes_geojson,
         p3_web_state_shapes_geojson, p3_web_map_manifest_json, p3_web_timeseries_json
@@ -421,6 +432,6 @@ p3_targets <- list(
       )
       "https://dfi09q69oy2jm.cloudfront.net/visualizations/water-use-20/maps/"
     },
-    cue = tar_cue(mode = "never")
+    skip = TRUE #switch to FALSE to run
   )
 )
