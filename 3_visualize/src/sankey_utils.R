@@ -326,12 +326,16 @@ build_sankey_page <- function(flows, config, out_file, style) {
       size = config[["title_font_size"]]
     ) +
     draw_plot(sankey_plot, x = 0.0, y = config[["body_y"]], width = 1.0,
-              height = config[["body_height"]]) +
+              height = config[["body_height"]]) 
+  
+  if(style == "web") {
+    p <- p +
     draw_label(
       config[["map_note"]], x = margin_cowplot, y = margin_cowplot,
       hjust = 0, vjust = 0, fontfamily = annotation_font,
       color = config[["annotation_font_color"]], size = config[["note_font_size"]]
     )
+  }
 
   ggsave(out_file, p, width = plot_width, height = plot_height,
          dpi = plot_dpi, bg = "white")
