@@ -248,7 +248,7 @@ p3_targets <- list(
           conus = p2_averaged_wu_sf,
           conus_2020 = p2_averaged_wu_sf_2020,
           oconus = p2_averaged_wu_oconus_sf,
-          aquaculture = p2_aquaculture_state_sf,
+          aquaculture = p2_aquaculture_state_2018_sf,
           total = p2_total_wu_oconus_sf,
           total_split = setNames(p2_total_wu_split_oconus_sf, p0_total_wu_split_config[["var"]])
         ),
@@ -261,10 +261,18 @@ p3_targets <- list(
       ),
       chart = social_chart(
         layout = p0_social_layouts_tbl,
+        # lower 48 for lower-48 maps; all 50 states for maps with AK/HI
         ts_layers = list(
-          category = p2_timeseries_tbl,
-          "Groundwater" = p2_timeseries_gw_salinity_tbl,
-          "Surface water" = p2_timeseries_sw_salinity_tbl
+          lower48 = list(
+            category = p2_timeseries_tbl,
+            "Groundwater" = p2_timeseries_gw_salinity_tbl,
+            "Surface water" = p2_timeseries_sw_salinity_tbl
+          ),
+          us = list(
+            category = p2_timeseries_us_tbl,
+            "Groundwater" = p2_timeseries_us_gw_salinity_tbl,
+            "Surface water" = p2_timeseries_us_sw_salinity_tbl
+          )
         ),
         ts_config = p0_timeseries_config,
         config = p0_social_config
@@ -296,7 +304,7 @@ p3_targets <- list(
         conus = p2_averaged_wu_sf,
         conus_2020 = p2_averaged_wu_sf_2020,
         oconus = p2_averaged_wu_oconus_sf,
-        aquaculture = p2_aquaculture_state_sf
+        aquaculture = p2_aquaculture_state_2018_sf
       ),
       land_layers = p3_web_land_layers,
       viz_tbl = p0_social_viz_tbl,
@@ -341,7 +349,7 @@ p3_targets <- list(
       layout = p0_web_layouts_tbl,
       wide = p2_averaged_wu_wide,
       wide_2020 = p2_averaged_wu_wide_2020,
-      aquaculture_sf = p2_aquaculture_state_sf,
+      aquaculture_sf = p2_aquaculture_state_2018_sf,
       crosswalk = p2_huc12_crosswalk
     ),
     pattern = map(p0_web_layouts_tbl),

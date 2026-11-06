@@ -275,7 +275,7 @@ p1_targets <- list(
     },
     format = "file"
   ),
-  # 2018 release, Sankey-only proxy for 2020
+  # 2018 release, the 2020 proxy for the website/social maps, Sankey and time series
   tar_target(
     p1_aquaculture_2018_csv,
     sb_initialize_and_download(

@@ -577,8 +577,10 @@ p0_targets <- list(
       plot_dpi = 300,
       margin_cowplot = 0.04,
       background_color = "#FFFFFF",
-      # lower 48 + DC + AK + HI (drops PR and VI)
-      states = list(c(state.abb, "DC")),
+      # lower 48 + DC (drops AK, HI, PR and VI), matching the lower-48 2020 model data
+      states = list(c(setdiff(state.abb, c("AK", "HI")), "DC")),
+      # all 50 states + DC, for social charts whose maps show AK/HI
+      states_us = list(c(state.abb, "DC")),
       # shared x-axis years
       years = list(seq(1985, 2020, by = 5)),
       # surface water in category charts; mid swatch of each palette
