@@ -228,6 +228,7 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
 
   # Bottom data-source note
   map_note <- data_config_tbl[["map_note"]]
+  if (is.null(map_note) || is.na(map_note)) map_note <- viz_config_tbl[["map_note"]]
   if (is.null(map_note) || is.na(map_note)) {
     map_note <- sprintf("Modeled monthly values averaged from\n%s by HUC12",
                         format_date_range(date_range[["start_ym"]],

@@ -423,7 +423,10 @@ p0_targets <- list(
         state_border_linewidth = ifelse(grepl("te|mi", var), 0.35, 0.7),
         shadow_color = ifelse(grepl("te|mi", var), "grey70", "grey50"),
         # mining only lists HUC12s with mining, so fill the land with its lowest color (no mining = 0)
-        land_fill = ifelse(var == "miwdtot", unlist(p0_viz_custom_palettes[["mi"]])[1], "white")
+        land_fill = ifelse(var == "miwdtot", unlist(p0_viz_custom_palettes[["mi"]])[1], "white"),
+        # livestock 
+        map_note = ifelse(var == "lswdtot",
+          "Estimated monthly values averaged from\nJanuary to December 2022 by HUC12", NA_character_)
       )
   ),
   # Viz config rows for the avg_2020 branch, in the same order as
