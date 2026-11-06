@@ -28,7 +28,7 @@
     >
       <!-- one title for the map + bar chart -->
       <h3>{{ activeLayer.label }} withdrawals by {{ hoverNoun }}, {{ activeLayer.year }}</h3>
-      <p>Map of {{ activeLayer.year }} withdrawals by {{ activeLayer.spatialUnit }}. Bars show each {{ hoverNoun }}’s percent of the {{ totalLabel }}. Hover over a {{ hoverNoun }} to see its share.</p>
+      <p>Map of {{ activeLayer.year }} withdrawals by {{ activeLayer.spatialUnit }}. Bars show each {{ hoverNoun }}’s percentage of the {{ totalLabel }}. Hover over a {{ hoverNoun }} to see its share.</p>
     </div>
 
     <div class="wu-map-body">
@@ -158,7 +158,7 @@
           aria-hidden="true"
         >
           <p class="legend-title">
-            Total {{ activeLayer.year }} withdrawals, {{ units }}
+            Total {{ activeLayer.year }} withdrawals, in {{ units }}
           </p>
           <div
             class="legend-bar"
