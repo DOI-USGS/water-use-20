@@ -11,6 +11,14 @@ export default {
     categoryLabels: {
         Domestic: "Domestic self-supply"
     },
+    // aquaculture states with a "D" (withheld) value: list value, legend key, hover callout, footnote
+    withheld: {
+        value: "D",
+        legend: "D: no estimate (withheld)",
+        note: "No estimate. Estimated value withheld by the U.S. Department of Agriculture, National Agricultural Statistics Service to avoid disclosing data for an individual farm.",
+        // fixed under the state list (not on hover) so the link can be clicked
+        footnote: "D: no estimate; value withheld by USDA NASS. See <a href=\"https://www.sciencebase.gov/catalog/item/66e47bcdd34e1cc1f894ed3f\" target=\"_blank\">Ransom et al. 2026</a> for details."
+    },
     components: {
         WaterUseMapSection: {
             heading: "Where water is withdrawn in the lower 48 states",
