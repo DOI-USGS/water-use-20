@@ -494,8 +494,8 @@ p0_targets <- list(
       "Mining",          "Surface water", "mining_sw_tot_csv",    "ANNUAL",
       "Livestock",       "Groundwater",   "livestock_gw_csv",     "Annual",
       "Livestock",       "Surface water", "livestock_sw_csv",     "Annual",
-      "Aquaculture",     "Groundwater",   "aquaculture_2018_csv", "AQ-WGWFr",
-      "Aquaculture",     "Surface water", "aquaculture_2018_csv", "AQ-WSWFr",
+      "Aquaculture",     "Groundwater",   "aquaculture_csv",      "AQ-WGWFr",
+      "Aquaculture",     "Surface water", "aquaculture_csv",      "AQ-WSWFr",
       # Assigning domestic as gw - with caveot written in caption
       "Domestic*",       "Groundwater",   "wide",                 "domwdtot"
     )
@@ -543,7 +543,7 @@ p0_targets <- list(
       title_text = "Source and use of water in the United States, 2020",
       map_note = paste0(
         "2020 data for public supply, thermoelectric, irrigation, domestic self-supply, industrial, and mining.\n",
-        "Livestock withdrawals are from 2022 and aquaculture from 2018, used as proxies for 2020."
+        "Livestock withdrawals are from 2022 and aquaculture from 2023, used as proxies for 2020."
       )
     )
   ),

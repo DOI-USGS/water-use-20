@@ -230,16 +230,6 @@ p2_targets <- list(
       var = p0_aquaculture_config[["var"]]
     )
   ),
-  # 2018 (the 2020 proxy) for the website and social maps; the 16:9 map uses 2023
-  tar_target(
-    p2_aquaculture_state_2018_sf,
-    build_aquaculture_state_sf(
-      in_csv = p1_aquaculture_2018_csv,
-      states_sf = p2_oconus_states_sf,
-      value_col = p0_aquaculture_config[["value_col"]],
-      var = p0_aquaculture_config[["var"]]
-    )
-  ),
   # Aquaculture: per-state summary table
   tar_target(
     p2_aquaculture_summary_csv,
@@ -507,7 +497,7 @@ p2_targets <- list(
         mining_sw_tot_csv = p1_mining_sw_tot_csv,
         livestock_gw_csv = p1_livestock_gw_csv,
         livestock_sw_csv = p1_livestock_sw_csv,
-        aquaculture_2018_csv = p1_aquaculture_2018_csv
+        aquaculture_csv = p1_aquaculture_csv
       )
     )
   ),
@@ -527,7 +517,7 @@ p2_targets <- list(
         mining_sw_tot_csv = p1_mining_sw_tot_csv,
         livestock_gw_csv = p1_livestock_gw_csv,
         livestock_sw_csv = p1_livestock_sw_csv,
-        aquaculture_2018_csv = p1_aquaculture_2018_csv
+        aquaculture_csv = p1_aquaculture_csv
       ),
       lower48_only = TRUE
     )

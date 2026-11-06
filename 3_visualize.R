@@ -248,7 +248,7 @@ p3_targets <- list(
           conus = p2_averaged_wu_sf,
           conus_2020 = p2_averaged_wu_sf_2020,
           oconus = p2_averaged_wu_oconus_sf,
-          aquaculture = p2_aquaculture_state_2018_sf,
+          aquaculture = p2_aquaculture_state_sf,
           total = p2_total_wu_oconus_sf,
           total_split = setNames(p2_total_wu_split_oconus_sf, p0_total_wu_split_config[["var"]])
         ),
@@ -304,7 +304,7 @@ p3_targets <- list(
         conus = p2_averaged_wu_sf,
         conus_2020 = p2_averaged_wu_sf_2020,
         oconus = p2_averaged_wu_oconus_sf,
-        aquaculture = p2_aquaculture_state_2018_sf
+        aquaculture = p2_aquaculture_state_sf
       ),
       land_layers = p3_web_land_layers,
       viz_tbl = p0_social_viz_tbl,
@@ -349,7 +349,7 @@ p3_targets <- list(
       layout = p0_web_layouts_tbl,
       wide = p2_averaged_wu_wide,
       wide_2020 = p2_averaged_wu_wide_2020,
-      aquaculture_sf = p2_aquaculture_state_2018_sf,
+      aquaculture_sf = p2_aquaculture_state_sf,
       crosswalk = p2_huc12_crosswalk
     ),
     pattern = map(p0_web_layouts_tbl),
