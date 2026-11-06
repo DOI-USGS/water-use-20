@@ -47,17 +47,6 @@ export default {
       doi: "https://doi.org/10.5066/P14WTLVD"
     },
     {
-      authors: "Martinez, A.J., Reddy, J.E., and Padilla, J.A.",
-      year: "2025",
-      title: "Crosswalk table between 12-digit hydrologic unit code (HUC12) and hydrologic region boundaries",
-      journal: false,
-      journal_name: "",
-      journal_issue: "",
-      data_release: true,
-      link: "https://www.sciencebase.gov/catalog/item/66833671d34e57e93663d8a5",
-      doi: "https://doi.org/10.5066/P13XTCTM"
-    },
-    {
       authors: "McShane, R.R., Scott, M.H., Grentzer, M.H., Houston, N.A., Kearns, M.R., Martin, G.R., and McDowell, J.S.",
       year: "2026",
       title: "Model outputs and model code for a mining water-use model, 2020, United States excluding territories",
@@ -101,6 +90,17 @@ export default {
       data_release: false,
       link: "https://water.usgs.gov/nwaa-data/",
       doi: null
+    },
+    {
+      authors: "Van Metre, P.C., Qi, S., Deacon, J., Dieter, C., Driscoll, J.M., Fienen, M., Kenney, T., Lambert, P., Lesmes, D., Mason, C.A., Mueller-Solger, A., Musgrove, M., Painter, J., Rosenberry, D., Sprague, L., Tesoriero, A.J., Windham-Myers, L., and Wolock, D.",
+      year: "2020",
+      title: "Prioritizing river basins for intensive monitoring and assessment by the US Geological Survey",
+      journal: true,
+      journal_name: "Environmental Monitoring and Assessment",
+      journal_issue: "v. 192, no. 7, article 458",
+      data_release: false,
+      link: "https://doi.org/10.1007/s10661-020-08403-1",
+      doi: "https://doi.org/10.1007/s10661-020-08403-1"
     }
   ]
 };

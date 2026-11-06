@@ -15,7 +15,7 @@ export default {
         WaterUseMapSection: {
             heading: "Where water is withdrawn in the lower 48 states",
             paragraph1: "How we use water varies widely across the country. The following maps show the distribution of water use by category and hydrologic region. <b>Select a category</b> to see withdrawals for that use across the U.S., and <b>hover over a region</b> to highlight the region’s water use share.",
-            caption: "Maps show total withdrawals from January 1 through December 31, 2020, in millions of gallons per day. Total withdrawals include both saline and freshwater. Most categories are modeled by watershed (HUC12) for the lower 48 U.S.; mining and livestock also include Alaska and Hawaii, and aquaculture is compiled by state (2018, as a proxy for 2020). Livestock uses 2022 estimates as a proxy for 2020."
+            caption: "Maps show total withdrawals from January 1 through December 31, 2020, in millions of gallons per day. Total withdrawals include both saline and freshwater. Most categories are modeled by watershed (HUC12) for the lower 48 U.S.; mining and livestock also include Alaska and Hawaii, and aquaculture is compiled by state (2018, as a proxy for 2020). Livestock uses 2022 estimates as a proxy for 2020. Regions are the USGS hydrologic regions, areas with similar hydrology and water availability concerns used in integrated water availability assessments (<a href=\"https://doi.org/10.1007/s10661-020-08403-1\" target=\"_blank\">Van Metre et al. 2020</a>)."
         },
         WaterUseTrendsSection: {
             heading: "Water use withdrawals through time",
