@@ -88,7 +88,8 @@
 
   function setLayout(chartWidth) {
     compact = chartWidth < compactWidth;
-    margin = { top: 30, right: compact ? 4 : 10, bottom: compact ? 34 : 40, left: compact ? 42 : 80 };
+    // left margin fits full-number ticks (e.g. 400,000) plus the rotated units title
+    margin = { top: 30, right: compact ? 4 : 10, bottom: compact ? 34 : 40, left: compact ? 72 : 110 };
     stackedHeight = compact ? 380 : 520;
     // row heights scale with sqrt(category peak), clamped so small rows stay readable
     facetMaxHeight = compact ? 120 : 170;
@@ -108,7 +109,8 @@
   const yearRange = computed(() => years.value.length ? `${d3.min(years.value)} to ${d3.max(years.value)}` : '');
 
   let data, stacked, svg, width, resizeObserver;
-  const formatAxis = d3.format('~s');
+  // full numbers (400,000), not SI (400k), which many readers don't know
+  const formatAxis = d3.format(',');
   // fixed axis tops for facet rows (others round up from the data); labeled in thirds
   const facetAxisTop = { Irrigation: 150000 };
   // notes on 1985 bars in the by-category view: 1985 reported aquaculture within livestock
@@ -118,10 +120,9 @@
     { category: 'Livestock', year: 1985, lines: ['Includes', 'aquaculture'], color: '#ffffff', compactSize: '0.6rem' }
   ];
   const formatTotal = d3.format(',.0f');
-  // 3 significant digits, e.g. 393k, so totals fit narrow bars
-  const formatTotalCompact = d3.format('.3~s');
-  // tooltip values rounded to 3 digits, e.g. 139k
-  const formatTooltip = d3.format('.3~s');
+  const formatTooltip = d3.format(',.0f');
+  // y-axis units, shown as a rotated title in both views
+  const yAxisTitle = 'Million gallons per day';
 
   // peak value per category, in category order
   function categoryMaxes() {
@@ -170,6 +171,12 @@
     bounds.append('g').attr('class', 'totals');
     bounds.append('g').attr('class', 'facet-labels');
     bounds.append('g').attr('class', 'facet-notes');
+    svg.append('text')
+      .attr('class', 'chart-text y-axis-title')
+      .attr('text-anchor', 'middle')
+      .attr('transform', 'rotate(-90)')
+      .attr('y', compact ? 10 : 16)
+      .text(yAxisTitle);
 
     render(false, 0);
   }
@@ -183,6 +190,11 @@
 
     svg.transition(transition)
       .attr('height', innerH + margin.top + margin.bottom);
+
+    // units title centered on the plot height (rotated, so x is the negative y)
+    svg.select('.y-axis-title')
+      .transition(transition)
+      .attr('x', -(margin.top + innerH / 2));
 
     const x = d3.scaleBand()
       .domain(years.value)
@@ -275,7 +287,7 @@
       .attr('class', 'chart-text total-label')
       .attr('text-anchor', 'middle')
       .attr('x', d => x(d[0]) + x.bandwidth() / 2)
-      .text(d => compact ? formatTotalCompact(d[1]) : formatTotal(d[1]))
+      .text(d => formatTotal(d[1]))
       .transition(transition)
       .attr('y', d => yTotal(d[1]) - 8)
       .style('opacity', faceted ? 0 : 1);
@@ -326,7 +338,7 @@
   // category + value in the total view, value only in the by-category view
   function showTooltip(event, d) {
     const cat = categories.value.find(c => c.name === d.key);
-    const value = `${formatTooltip(d.y1 - d.y0)} MGD`;
+    const value = `${formatTooltip(d.y1 - d.y0)} mgd`;
     const [px, py] = d3.pointer(event, chartContainer.value);
     tooltip.value = {
       x: px,
@@ -470,6 +482,10 @@
     font-size: 1.4rem;
     fill: #1b1b1b;
   }
+  :deep(.y-axis-title) {
+    font-size: 1.5rem;
+    fill: #555555;
+  }
   :deep(.facet-label) {
     font-size: 1.7rem;
     font-weight: 700;
@@ -485,8 +501,12 @@
     :deep(.chart-text) {
       font-size: 1.2rem;
     }
+    // full-number totals (e.g. 392,813) fit the narrow phone bars at this size
     :deep(.total-label) {
-      font-size: 1.1rem;
+      font-size: 0.95rem;
+    }
+    :deep(.y-axis-title) {
+      font-size: 1.2rem;
     }
     :deep(.facet-label) {
       font-size: 1.4rem;
