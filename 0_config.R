@@ -421,7 +421,9 @@ p0_targets <- list(
         # thin grey state lines for the sparse sectors (thermoelectric, mining)
         state_border_color = ifelse(grepl("te|mi", var), "grey60", "white"),
         state_border_linewidth = ifelse(grepl("te|mi", var), 0.35, 0.7),
-        shadow_color = ifelse(grepl("te|mi", var), "grey70", "grey50")
+        shadow_color = ifelse(grepl("te|mi", var), "grey70", "grey50"),
+        # mining only lists HUC12s with mining, so fill the land with its lowest color (no mining = 0)
+        land_fill = ifelse(var == "miwdtot", unlist(p0_viz_custom_palettes[["mi"]])[1], "white")
       )
   ),
   # Viz config rows for the avg_2020 branch, in the same order as
@@ -664,7 +666,7 @@ p0_targets <- list(
       p0_total_wu_split_config
     ) |>
       dplyr::select(var, pal_custom_colors, shadow_color, state_border_color,
-                    state_border_linewidth, breaks)
+                    state_border_linewidth, breaks, land_fill)
   ),
   # Layout + styling, 1080 x 1350 px
   tar_target(
