@@ -246,7 +246,8 @@ web_region_name <- function(x) {
 #' @param aquaculture_sf sf; state aquaculture layer (`p2_aquaculture_state_sf`)
 #' @param crosswalk tibble; HUC12 -> Region
 #'
-#' @return list; hover type, total mgd and rows (id, name, mgd, pct) by mgd desc
+#' @return list; hover type, total mgd and rows (id, name, mgd, pct, withheld) by mgd
+#' desc, withheld (no value) last
 #'
 web_layer_summary <- function(layout, wide, wide_2020, aquaculture_sf, crosswalk) {
   var <- layout[["map_var"]]
@@ -269,12 +270,14 @@ web_layer_summary <- function(layout, wide, wide_2020, aquaculture_sf, crosswalk
       dplyr::summarise(mgd = sum(.data[[var]], na.rm = TRUE), .by = c(Region, Region_nam)) |>
       dplyr::transmute(id = Region, name = web_region_name(Region_nam), mgd)
   }
+  # aquaculture "D" states (withheld by USDA NASS) stay in as rows with no value; others drop NA
   vals <- vals |>
-    dplyr::filter(!is.na(mgd)) |>
-    dplyr::mutate(pct = 100 * mgd / sum(mgd), dplyr::across(c(mgd, pct), \(x) round(x, 2))) |>
-    dplyr::arrange(dplyr::desc(mgd))
+    dplyr::mutate(withheld = hover == "state" & is.na(mgd)) |>
+    dplyr::filter(!is.na(mgd) | withheld) |>
+    dplyr::mutate(pct = 100 * mgd / sum(mgd, na.rm = TRUE), dplyr::across(c(mgd, pct), \(x) round(x, 2))) |>
+    dplyr::arrange(withheld, dplyr::desc(mgd))
 
-  list(hover = hover, total = round(sum(vals[["mgd"]]), 1), rows = vals)
+  list(hover = hover, total = round(sum(vals[["mgd"]], na.rm = TRUE), 1), rows = vals)
 }
 
 #' Write the 1985-2020 national totals by category for the site's bar chart

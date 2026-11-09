@@ -17,7 +17,11 @@
       class="ranked-callout"
       aria-live="polite"
     >
-      <template v-if="highlightRow">
+      <!-- withheld ("D") rows have no value; show the note instead -->
+      <template v-if="highlightRow?.withheld">
+        <b>{{ highlightRow.name }}:</b> <span v-html="withheldNote" />
+      </template>
+      <template v-else-if="highlightRow">
         <b>{{ highlightRow.name }}:</b> {{ formatMgd(highlightRow.mgd) }} mgd ({{ formatPct(highlightRow.pct) }} of {{ totalLabel }})
       </template>
       <template v-else>
@@ -44,10 +48,10 @@
         <span class="ranked-track">
           <span
             class="ranked-bar"
-            :style="{ width: `${100 * row.pct / maxPct}%`, background: row.id === highlightId ? highlightColor : color }"
+            :style="{ width: `${row.withheld ? 0 : 100 * row.pct / maxPct}%`, background: row.id === highlightId ? highlightColor : color }"
           />
         </span>
-        <span class="ranked-value">{{ formatPct(row.pct) }}</span>
+        <span class="ranked-value">{{ row.withheld ? withheldValue : formatPct(row.pct) }}</span>
       </li>
     </TransitionGroup>
     <p
@@ -56,6 +60,12 @@
     >
       {{ note }}
     </p>
+    <!-- always shown (not on hover) so its link stays clickable -->
+    <p
+      v-if="withheldFootnote && rows.some(d => d.withheld)"
+      class="ranked-note"
+      v-html="withheldFootnote"
+    />
   </div>
 </template>
 
@@ -67,7 +77,7 @@
   const props = defineProps({
     title: { type: String, default: '' },
     subtitle: { type: String, default: '' },
-    // [{ id, name, mgd, pct }], in display order
+    // [{ id, name, mgd, pct, withheld }], in display order
     rows: { type: Array, required: true },
     // row to call out (may be absent from `rows`, e.g. a small state)
     highlightRow: { type: Object, default: null },
@@ -76,7 +86,11 @@
     totalLabel: { type: String, default: 'lower 48 total' },
     color: { type: String, required: true },
     highlightColor: { type: String, required: true },
-    note: { type: String, default: '' }
+    note: { type: String, default: '' },
+    // shown for withheld rows: short value in the list, note in the callout, linked footnote below
+    withheldValue: { type: String, default: 'D' },
+    withheldNote: { type: String, default: '' },
+    withheldFootnote: { type: String, default: '' }
   });
 
   const emit = defineEmits(['hover']);

@@ -76,11 +76,14 @@ build_salinity_timeseries <- function(historic, codes_config, flows_2020, water_
 #'
 #' @param in_csv chr; csv path
 #' @param col chr; column to sum
+#' @param lower48_only lgl; if `TRUE`, drop AK, HI and territories (`filter_lower48()`)
 #'
 #' @return num; column total (NA removed)
 #'
-sum_csv_col <- function(in_csv, col = "ANNUAL") {
-  sum(readr::read_csv(in_csv, show_col_types = FALSE)[[col]], na.rm = TRUE)
+sum_csv_col <- function(in_csv, col = "ANNUAL", lower48_only = FALSE) {
+  d <- readr::read_csv(in_csv, show_col_types = FALSE)
+  if (lower48_only) d <- filter_lower48(d)
+  sum(d[[col]], na.rm = TRUE)
 }
 
 #' Write the data behind one time series chart
