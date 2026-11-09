@@ -3,17 +3,6 @@ export default {
   // data sources behind the maps and time series, alphabetical by first author (unnumbered)
   references: [
     {
-      authors: "Blodgett, D.L.",
-      year: "2022",
-      title: "Mainstem Rivers of the Conterminous United States (ver. 2.0, February 2023)",
-      journal: false,
-      journal_name: "",
-      journal_issue: "",
-      data_release: true,
-      link: "https://www.sciencebase.gov/catalog/item/63cb38b2d34e06fef14f40ad",
-      doi: "https://doi.org/10.5066/P92U7ZUT"
-    },
-    {
       authors: "Houston, N.A., Ransom, R.K., Dacurro, A.C., Rosecrans, C.Z., Martin, G.R., and Martin, D.J.",
       year: "2026",
       title: "Livestock water-use withdrawal estimates for 2022 by 12-digit hydrologic unit code, county, month, and year for the United States, excluding territories",
@@ -45,6 +34,17 @@ export default {
       data_release: true,
       link: "https://www.sciencebase.gov/catalog/item/6891fd66d4be0267deb7449f",
       doi: "https://doi.org/10.5066/P14WTLVD"
+    },
+    {
+      authors: "Martinez, A.J., Reddy, J.E., and Padilla, J.A.",
+      year: "2025",
+      title: "Crosswalk table between 12-digit hydrologic unit code (HUC12) and hydrologic region boundaries",
+      journal: false,
+      journal_name: "",
+      journal_issue: "",
+      data_release: true,
+      link: "https://www.sciencebase.gov/catalog/item/66833671d34e57e93663d8a5",
+      doi: "https://doi.org/10.5066/P13XTCTM"
     },
     {
       authors: "McShane, R.R., Scott, M.H., Grentzer, M.H., Houston, N.A., Kearns, M.R., Martin, G.R., and McDowell, J.S.",
