@@ -36,8 +36,8 @@ social_map <- function(layout, data_layers, land_layers, viz_tbl, border_scale) 
 #' Build the time series chart for one social layout
 #'
 #' @param layout tibble; one `p0_social_layouts_tbl` row
-#' @param ts_layers named list; `category` (`p2_timeseries_tbl`), `Groundwater`
-#' and `Surface water` (salinity tables)
+#' @param ts_layers named list; `lower48` and `us`, each with `category`,
+#' `Groundwater` and `Surface water` tables; picked to match the map's extent
 #' @param ts_config tibble; `p0_timeseries_config` (colors)
 #' @param config tibble; `p0_social_config` (incl. groundwater color overrides)
 #'
@@ -45,6 +45,8 @@ social_map <- function(layout, data_layers, land_layers, viz_tbl, border_scale) 
 #'
 social_chart <- function(layout, ts_layers, ts_config, config) {
   key <- layout[["ts_key"]]
+  # same rule social_map() uses: lower-48 maps get lower-48 data, others all 50 states
+  ts_layers <- ts_layers[[if (grepl("^conus", layout[["map_layer"]])) "lower48" else "us"]]
   gw_colors <- ts_config[["category_gw_colors"]][[1]]
   gw_overrides <- config[["category_gw_overrides"]][[1]]
   gw_colors[names(gw_overrides)] <- gw_overrides

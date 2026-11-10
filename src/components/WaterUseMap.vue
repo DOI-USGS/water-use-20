@@ -28,7 +28,7 @@
     >
       <!-- one title for the map + bar chart -->
       <h3>{{ activeLayer.label }} withdrawals by {{ hoverNoun }}, {{ activeLayer.year }}</h3>
-      <p>Map of {{ activeLayer.year }} withdrawals by {{ activeLayer.spatialUnit }}. Bars show each {{ hoverNoun }}’s percent of the {{ totalLabel }}. Hover over a {{ hoverNoun }} to see its share.</p>
+      <p>Map of {{ activeLayer.year }} withdrawals by {{ activeLayer.spatialUnit }}. Bars show each {{ hoverNoun }}’s percentage of the {{ totalLabel }}. Hover over a {{ hoverNoun }} to see its share.</p>
     </div>
 
     <div class="wu-map-body">
@@ -147,6 +147,9 @@
             >
               {{ tick.srLabel }}<template v-if="i === 0">, lightest color</template><template v-else-if="i === legendTicks.length - 1">, darkest color</template>
             </li>
+            <li v-if="withheldRows.length">
+              White, {{ text.withheld.legend }}
+            </li>
           </ul>
         </div>
         <div
@@ -155,7 +158,7 @@
           aria-hidden="true"
         >
           <p class="legend-title">
-            Total {{ activeLayer.year }} withdrawals, {{ units }}
+            Total {{ activeLayer.year }} withdrawals, in {{ units }}
           </p>
           <div
             class="legend-bar"
@@ -172,6 +175,14 @@
               {{ tick.label }}
             </span>
           </div>
+          <!-- white states have a withheld value, which isn't on the color ramp -->
+          <p
+            v-if="withheldRows.length"
+            class="legend-withheld"
+          >
+            <span class="legend-swatch" />
+            {{ text.withheld.legend }}
+          </p>
         </div>
       </div>
 
@@ -187,6 +198,9 @@
         :color="activeLayer.colors[1]"
         :highlight-color="activeLayer.colors[2]"
         :note="barNote"
+        :withheld-value="text.withheld.value"
+        :withheld-note="text.withheld.note"
+        :withheld-footnote="text.withheld.footnote"
         @hover="id => hoveredId = id"
       />
     </div>
@@ -269,12 +283,14 @@
     if (!activeLayer.value) return [];
     const rows = activeLayer.value.summary.rows;
     if (hoverType.value !== 'state') return rows;
-    const top = rows.slice(0, maxStateRows);
+    // top states by value, then the withheld ("D") states, which have no value to rank
+    const top = [...rows.filter(d => !d.withheld).slice(0, maxStateRows), ...withheldRows.value];
     // keep a hovered state visible even if it's outside the top list
     return hoveredRow.value && !top.includes(hoveredRow.value) ? [...top, hoveredRow.value] : top;
   });
+  const withheldRows = computed(() => activeLayer.value?.summary.rows.filter(d => d.withheld) ?? []);
   const barNote = computed(() => hoverType.value === 'state'
-    ? `Top ${maxStateRows} states shown.`
+    ? `Top ${maxStateRows} states shown${withheldRows.value.length ? `, plus states with withheld (${text.withheld.value}) values` : ''}.`
     : '');
 
   watch(activeId, id => {
@@ -549,6 +565,23 @@
         height: 0.6rem;
         border-left: 1px solid #555555;
       }
+    }
+    // white swatch for withheld ("D") states, below the ramp
+    .legend-withheld {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.8rem;
+      margin: 0.4rem 0 0 0;
+      padding: 0;
+      font-size: 1.7rem;
+      color: #333333;
+    }
+    .legend-swatch {
+      width: 2.6rem;
+      height: 1.6rem;
+      background: #ffffff;
+      border: 1px solid #999999;
     }
   }
   @media screen and (max-width: 600px) {

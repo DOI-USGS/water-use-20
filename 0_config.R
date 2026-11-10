@@ -421,7 +421,12 @@ p0_targets <- list(
         # thin grey state lines for the sparse sectors (thermoelectric, mining)
         state_border_color = ifelse(grepl("te|mi", var), "grey60", "white"),
         state_border_linewidth = ifelse(grepl("te|mi", var), 0.35, 0.7),
-        shadow_color = ifelse(grepl("te|mi", var), "grey70", "grey50")
+        shadow_color = ifelse(grepl("te|mi", var), "grey70", "grey50"),
+        # mining only lists HUC12s with mining, so fill the land with its lowest color (no mining = 0)
+        land_fill = ifelse(var == "miwdtot", unlist(p0_viz_custom_palettes[["mi"]])[1], "white"),
+        # livestock 
+        map_note = ifelse(var == "lswdtot",
+          "Estimated monthly values averaged from\nJanuary to December 2022 by HUC12", NA_character_)
       )
   ),
   # Viz config rows for the avg_2020 branch, in the same order as
@@ -489,8 +494,8 @@ p0_targets <- list(
       "Mining",          "Surface water", "mining_sw_tot_csv",    "ANNUAL",
       "Livestock",       "Groundwater",   "livestock_gw_csv",     "Annual",
       "Livestock",       "Surface water", "livestock_sw_csv",     "Annual",
-      "Aquaculture",     "Groundwater",   "aquaculture_2018_csv", "AQ-WGWFr",
-      "Aquaculture",     "Surface water", "aquaculture_2018_csv", "AQ-WSWFr",
+      "Aquaculture",     "Groundwater",   "aquaculture_csv",      "AQ-WGWFr",
+      "Aquaculture",     "Surface water", "aquaculture_csv",      "AQ-WSWFr",
       # Assigning domestic as gw - with caveot written in caption
       "Domestic*",       "Groundwater",   "wide",                 "domwdtot"
     )
@@ -538,7 +543,7 @@ p0_targets <- list(
       title_text = "Source and use of water in the United States, 2020",
       map_note = paste0(
         "2020 data for public supply, thermoelectric, irrigation, domestic self-supply, industrial, and mining.\n",
-        "Livestock withdrawals are from 2022 and aquaculture from 2018, used as proxies for 2020."
+        "Livestock withdrawals are from 2022 and aquaculture from 2023, used as proxies for 2020."
       )
     )
   ),
@@ -575,8 +580,10 @@ p0_targets <- list(
       plot_dpi = 300,
       margin_cowplot = 0.04,
       background_color = "#FFFFFF",
-      # lower 48 + DC + AK + HI (drops PR and VI)
-      states = list(c(state.abb, "DC")),
+      # lower 48 + DC (drops AK, HI, PR and VI), matching the lower-48 2020 model data
+      states = list(c(setdiff(state.abb, c("AK", "HI")), "DC")),
+      # all 50 states + DC, for social charts whose maps show AK/HI
+      states_us = list(c(state.abb, "DC")),
       # shared x-axis years
       years = list(seq(1985, 2020, by = 5)),
       # surface water in category charts; mid swatch of each palette
@@ -664,7 +671,7 @@ p0_targets <- list(
       p0_total_wu_split_config
     ) |>
       dplyr::select(var, pal_custom_colors, shadow_color, state_border_color,
-                    state_border_linewidth, breaks)
+                    state_border_linewidth, breaks, land_fill)
   ),
   # Layout + styling, 1080 x 1350 px
   tar_target(
