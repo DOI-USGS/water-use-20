@@ -275,17 +275,6 @@ p1_targets <- list(
     },
     format = "file"
   ),
-  # 2018 release, Sankey-only proxy for 2020
-  tar_target(
-    p1_aquaculture_2018_csv,
-    sb_initialize_and_download(
-      sb_id = p0_sbitem_wu_aquaculture,
-      names = "Aq_State_2018_MGD.csv",
-      destinations = file.path(p0_fetched_data_dir, "aquaculture",
-                               "Aq_State_2018_MGD.csv")
-    ),
-    format = "file"
-  ),
 
   ###### HUC12 -> IWAAS hydrologic region crosswalk (for summaries) ######
   tar_target(

@@ -497,19 +497,38 @@ p2_targets <- list(
         mining_sw_tot_csv = p1_mining_sw_tot_csv,
         livestock_gw_csv = p1_livestock_gw_csv,
         livestock_sw_csv = p1_livestock_sw_csv,
-        aquaculture_2018_csv = p1_aquaculture_2018_csv
+        aquaculture_csv = p1_aquaculture_csv
       )
     )
   ),
 
   ##### Water use time series, 1985-2020 #####
+  # 2020 flows for the time series: lower 48 only, matching its 1985-2015 states
+  tar_target(
+    p2_timeseries_flows_2020_tbl,
+    build_sankey_flows(
+      flows_config = p0_sankey_flows_config,
+      averaged_wide = p2_averaged_wu_wide,
+      averaged_wide_2020 = p2_averaged_wu_wide_2020,
+      raw_csvs = list(
+        industrial_gw_csv = p1_industrial_gw_csv,
+        industrial_sw_csv = p1_industrial_sw_csv,
+        mining_gw_tot_csv = p1_mining_gw_tot_csv,
+        mining_sw_tot_csv = p1_mining_sw_tot_csv,
+        livestock_gw_csv = p1_livestock_gw_csv,
+        livestock_sw_csv = p1_livestock_sw_csv,
+        aquaculture_csv = p1_aquaculture_csv
+      ),
+      lower48_only = TRUE
+    )
+  ),
   # 1985-2015 USGS county files + 2020 Sankey flows, by category and source
   tar_target(
     p2_timeseries_tbl,
     build_wu_timeseries(
       historic = p1_historic_county_raw_df,
       codes_config = p0_timeseries_codes_config,
-      flows_2020 = p2_sankey_flows_tbl,
+      flows_2020 = p2_timeseries_flows_2020_tbl,
       states = p0_timeseries_config[["states"]][[1]]
     )
   ),
@@ -572,21 +591,54 @@ p2_targets <- list(
     ),
     format = "file"
   ),
-  # Groundwater by salinity, 1985-2020 (2020 saline = mining)
+  # Groundwater by salinity, 1985-2020 (2020 saline = mining), lower 48
   tar_target(
     p2_timeseries_gw_salinity_tbl,
+    build_salinity_timeseries(
+      historic = p1_historic_county_raw_df,
+      codes_config = p0_timeseries_codes_config,
+      flows_2020 = p2_timeseries_flows_2020_tbl,
+      water_source = "Groundwater",
+      saline_2020 = sum_csv_col(p1_mining_gw_sal_csv, lower48_only = TRUE),
+      states = p0_timeseries_config[["states"]][[1]]
+    )
+  ),
+  # Surface water by salinity, 1985-2020 (2020 saline = thermoelectric + mining), lower 48
+  tar_target(
+    p2_timeseries_sw_salinity_tbl,
+    build_salinity_timeseries(
+      historic = p1_historic_county_raw_df,
+      codes_config = p0_timeseries_codes_config,
+      flows_2020 = p2_timeseries_flows_2020_tbl,
+      water_source = "Surface water",
+      saline_2020 = sum(p2_averaged_wu_wide_2020[["tewdssw"]], na.rm = TRUE) +
+        sum_csv_col(p1_mining_sw_sal_csv, lower48_only = TRUE),
+      states = p0_timeseries_config[["states"]][[1]]
+    )
+  ),
+  # All 50 states + DC versions, for social charts whose maps include AK/HI
+  tar_target(
+    p2_timeseries_us_tbl,
+    build_wu_timeseries(
+      historic = p1_historic_county_raw_df,
+      codes_config = p0_timeseries_codes_config,
+      flows_2020 = p2_sankey_flows_tbl,
+      states = p0_timeseries_config[["states_us"]][[1]]
+    )
+  ),
+  tar_target(
+    p2_timeseries_us_gw_salinity_tbl,
     build_salinity_timeseries(
       historic = p1_historic_county_raw_df,
       codes_config = p0_timeseries_codes_config,
       flows_2020 = p2_sankey_flows_tbl,
       water_source = "Groundwater",
       saline_2020 = sum_csv_col(p1_mining_gw_sal_csv),
-      states = p0_timeseries_config[["states"]][[1]]
+      states = p0_timeseries_config[["states_us"]][[1]]
     )
   ),
-  # Surface water by salinity, 1985-2020 (2020 saline = thermoelectric + mining)
   tar_target(
-    p2_timeseries_sw_salinity_tbl,
+    p2_timeseries_us_sw_salinity_tbl,
     build_salinity_timeseries(
       historic = p1_historic_county_raw_df,
       codes_config = p0_timeseries_codes_config,
@@ -594,7 +646,7 @@ p2_targets <- list(
       water_source = "Surface water",
       saline_2020 = sum(p2_averaged_wu_wide_2020[["tewdssw"]], na.rm = TRUE) +
         sum_csv_col(p1_mining_sw_sal_csv),
-      states = p0_timeseries_config[["states"]][[1]]
+      states = p0_timeseries_config[["states_us"]][[1]]
     )
   ),
   tar_target(
