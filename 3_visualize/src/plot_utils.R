@@ -42,14 +42,15 @@ generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf,
   if (is.null(breaks)) breaks <- c(0.001, 0.01, 0.1, 10)
 
   if (isTRUE(continuous)) {
-    # values beyond the break range (incl. 0) squish to the end colors
+    # values beyond the break range (incl. 0) squish to the end colors, so the
+    # low end is labeled 0
     lims <- range(breaks)
     fmt <- \(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
     fill_layers <- list(
       geom_sf(data = data_sf, aes(fill = .data[[var]], color = .data[[var]], geometry = geometry)),
       scale_fill_gradientn(
         colours = pal, transform = "log10", limits = lims, breaks = lims,
-        labels = c(paste0("≤", fmt(lims[1])), paste0("≥", fmt(lims[2]), " mgd")),
+        labels = c("0", paste0("≥", fmt(lims[2]), " mgd")),
         oob = scales::oob_squish_any, na.value = land_fill,
         aesthetics = c("fill", "color"), guide = guide_colourbar(title = NULL)
       )
