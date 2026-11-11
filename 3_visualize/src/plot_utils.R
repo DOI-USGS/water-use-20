@@ -32,6 +32,9 @@ generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf,
   var <- viz_config_tbl[["var"]]
   pal <- unlist(viz_config_tbl[["pal_custom_colors"]])
   shadow_sigma <- 16
+  # land + missing-HUC12 color; white unless the config sets one (mining)
+  land_fill <- viz_config_tbl[["land_fill"]]
+  if (is.null(land_fill) || is.na(land_fill)) land_fill <- "white"
 
   # Categorical log breaks. Shared default across maps, but a sector can
   # override via a viz-config `breaks` list-column (aquaculture)
@@ -39,15 +42,16 @@ generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf,
   if (is.null(breaks)) breaks <- c(0.001, 0.01, 0.1, 10)
 
   if (isTRUE(continuous)) {
-    # values beyond the break range (incl. 0) squish to the end colors
+    # values beyond the break range (incl. 0) squish to the end colors, so the
+    # low end is labeled 0
     lims <- range(breaks)
     fmt <- \(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
     fill_layers <- list(
       geom_sf(data = data_sf, aes(fill = .data[[var]], color = .data[[var]], geometry = geometry)),
       scale_fill_gradientn(
         colours = pal, transform = "log10", limits = lims, breaks = lims,
-        labels = c(paste0("≤", fmt(lims[1])), paste0("≥", fmt(lims[2]), " mgd")),
-        oob = scales::oob_squish_any, na.value = "white",
+        labels = c("0", paste0("≥", fmt(lims[2]), " mgd")),
+        oob = scales::oob_squish_any, na.value = land_fill,
         aesthetics = c("fill", "color"), guide = guide_colourbar(title = NULL)
       )
     )
@@ -74,7 +78,7 @@ generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf,
       scale_fill_manual(
         values = setNames(colors, labels),
         aesthetics = c("fill", "color"),
-        drop = FALSE, na.value = "white", na.translate = FALSE,
+        drop = FALSE, na.value = land_fill, na.translate = FALSE,
         guide = guide_legend(
           reverse = TRUE,
           override.aes = list(color = "grey60", linewidth = 0.2)
@@ -85,7 +89,7 @@ generate_map <- function(data_sf, viz_config_tbl, conus_sf, inner_borders_sf,
 
   ggplot() +
     ggfx::with_shadow(
-      geom_sf(data = conus_sf, fill = "white", color = NA, linewidth = 0),
+      geom_sf(data = conus_sf, fill = land_fill, color = NA, linewidth = 0),
       colour = viz_config_tbl[["shadow_color"]],
       x_offset = 0, y_offset = 0, sigma = shadow_sigma
     ) +
@@ -225,6 +229,7 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
 
   # Bottom data-source note
   map_note <- data_config_tbl[["map_note"]]
+  if (is.null(map_note) || is.na(map_note)) map_note <- viz_config_tbl[["map_note"]]
   if (is.null(map_note) || is.na(map_note)) {
     map_note <- sprintf("Modeled monthly values averaged from\n%s by HUC12",
                         format_date_range(date_range[["start_ym"]],

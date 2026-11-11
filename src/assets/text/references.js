@@ -3,17 +3,6 @@ export default {
   // data sources behind the maps and time series, alphabetical by first author (unnumbered)
   references: [
     {
-      authors: "Blodgett, D.L.",
-      year: "2022",
-      title: "Mainstem Rivers of the Conterminous United States (ver. 2.0, February 2023)",
-      journal: false,
-      journal_name: "",
-      journal_issue: "",
-      data_release: true,
-      link: "https://www.sciencebase.gov/catalog/item/63cb38b2d34e06fef14f40ad",
-      doi: "https://doi.org/10.5066/P92U7ZUT"
-    },
-    {
       authors: "Houston, N.A., Ransom, R.K., Dacurro, A.C., Rosecrans, C.Z., Martin, G.R., and Martin, D.J.",
       year: "2026",
       title: "Livestock water-use withdrawal estimates for 2022 by 12-digit hydrologic unit code, county, month, and year for the United States, excluding territories",
@@ -101,6 +90,17 @@ export default {
       data_release: false,
       link: "https://water.usgs.gov/nwaa-data/",
       doi: null
+    },
+    {
+      authors: "Van Metre, P.C., Qi, S., Deacon, J., Dieter, C., Driscoll, J.M., Fienen, M., Kenney, T., Lambert, P., Lesmes, D., Mason, C.A., Mueller-Solger, A., Musgrove, M., Painter, J., Rosenberry, D., Sprague, L., Tesoriero, A.J., Windham-Myers, L., and Wolock, D.",
+      year: "2020",
+      title: "Prioritizing river basins for intensive monitoring and assessment by the US Geological Survey",
+      journal: true,
+      journal_name: "Environmental Monitoring and Assessment",
+      journal_issue: "v. 192, no. 7, article 458",
+      data_release: false,
+      link: "https://doi.org/10.1007/s10661-020-08403-1",
+      doi: "https://doi.org/10.1007/s10661-020-08403-1"
     }
   ]
 };

@@ -298,10 +298,18 @@ p3_targets <- list(
       ),
       chart = social_chart(
         layout = p0_social_layouts_tbl,
+        # lower 48 for lower-48 maps; all 50 states for maps with AK/HI
         ts_layers = list(
-          category = p2_timeseries_tbl,
-          "Groundwater" = p2_timeseries_gw_salinity_tbl,
-          "Surface water" = p2_timeseries_sw_salinity_tbl
+          lower48 = list(
+            category = p2_timeseries_tbl,
+            "Groundwater" = p2_timeseries_gw_salinity_tbl,
+            "Surface water" = p2_timeseries_sw_salinity_tbl
+          ),
+          us = list(
+            category = p2_timeseries_us_tbl,
+            "Groundwater" = p2_timeseries_us_gw_salinity_tbl,
+            "Surface water" = p2_timeseries_us_sw_salinity_tbl
+          )
         ),
         ts_config = p0_timeseries_config,
         config = p0_social_config

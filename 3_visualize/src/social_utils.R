@@ -36,8 +36,8 @@ social_map <- function(layout, data_layers, land_layers, viz_tbl, border_scale) 
 #' Build the time series chart for one social layout
 #'
 #' @param layout tibble; one `p0_social_layouts_tbl` row
-#' @param ts_layers named list; `category` (`p2_timeseries_tbl`), `Groundwater`
-#' and `Surface water` (salinity tables)
+#' @param ts_layers named list; `lower48` and `us`, each with `category`,
+#' `Groundwater` and `Surface water` tables; picked to match the map's extent
 #' @param ts_config tibble; `p0_timeseries_config` (colors)
 #' @param config tibble; `p0_social_config` (incl. groundwater color overrides)
 #'
@@ -45,6 +45,8 @@ social_map <- function(layout, data_layers, land_layers, viz_tbl, border_scale) 
 #'
 social_chart <- function(layout, ts_layers, ts_config, config) {
   key <- layout[["ts_key"]]
+  # same rule social_map() uses: lower-48 maps get lower-48 data, others all 50 states
+  ts_layers <- ts_layers[[if (grepl("^conus", layout[["map_layer"]])) "lower48" else "us"]]
   gw_colors <- ts_config[["category_gw_colors"]][[1]]
   gw_overrides <- config[["category_gw_overrides"]][[1]]
   gw_colors[names(gw_overrides)] <- gw_overrides
@@ -64,8 +66,9 @@ social_chart <- function(layout, ts_layers, ts_config, config) {
   build_timeseries_chart(args$data, args$fill_col, args$fill_colors, config, y_unit = "mgd",
                          top_expand = config[["chart_top_expand"]]) +
     guides(fill = guide_legend(nrow = if (length(args$fill_colors) > 4) 2 else 1)) +
-    # centered legend, text sized to match the map's color bar
-    theme(legend.justification = "center",
+    # centered legend below the chart, text sized to match the map's color bar
+    theme(legend.position = "bottom",
+          legend.justification = "center",
           legend.key.size = grid::unit(config[["legend_key_size"]], "in"),
           legend.text = element_text(size = config[["legend_font_size"]]))
 }
@@ -110,7 +113,19 @@ build_social_page <- function(map, chart, layout, config, out_file) {
               size = config[["year_font_size"]]) +
     draw_plot(map + theme(legend.position = "none"), x = 0.02, y = config[["map_y"]],
               width = 0.96, height = config[["map_height"]]) +
-    draw_plot(legend, x = 0.2, y = config[["legend_y"]], width = 0.6, height = 0.04) +
+    draw_plot(legend, x = config[["legend_x"]], y = config[["legend_y"]], width = 0.6, height = 0.04) +
+    # map legend label, one word per line, centered on the color bar
+    draw_text(gsub(" ", "\n", layout[["map_label"]]), x = config[["label_x"]],
+              y = config[["legend_y"]] + 0.02, hjust = 0, vjust = 0.5, lineheight = 0.9,
+              family = config[["axis_font"]], color = config[["label_font_color"]],
+              size = config[["section_font_size"]]) +
+    # divider separating the map legend from the time series
+    draw_line(x = c(0.06, 0.94), y = rep(config[["divider_y"]], 2),
+              color = config[["divider_color"]], linewidth = 0.5) +
+    draw_text("Annual total withdrawals", x = config[["label_x"]],
+              y = config[["chart_label_y"]], hjust = 0, vjust = 1,
+              family = config[["axis_font"]], color = config[["label_font_color"]],
+              size = config[["section_font_size"]]) +
     draw_plot(chart, x = 0.05, y = config[["chart_y"]], width = 0.9,
               height = config[["chart_height"]])
 
