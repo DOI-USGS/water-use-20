@@ -144,16 +144,19 @@ build_timeseries_summary_text <- function(data, label, fill_col, years, out_file
     round(100 * sum(d$value[d[[fill_col]] %in% keep]) / sum(d$value), digits)
   }
   if (fill_col == "salinity") {
+    # which 2020 categories have saline estimates
+    saline_note <- if (label == "Groundwater") "2020 saline groundwater is mining only" else
+      "2020 saline is thermoelectric and mining only"
     lines <- c(lines, sprintf(
-      "• Saline water was about %s%% of groundwater withdrawals in %s, %s%% in %s, and %s%% in 2020 (2020 saline groundwater is mining only).",
-      share_of(first$year, "Saline", 1), first$year, share_of(last$year, "Saline", 1),
-      last$year, share_of(2020, "Saline", 1)))
+      "• Saline water was about %s%% of %s withdrawals in %s, %s%% in %s, and %s%% in 2020 (%s).",
+      share_of(first$year, "Saline", 1), tolower(label), first$year,
+      share_of(last$year, "Saline", 1), last$year, share_of(2020, "Saline", 1), saline_note))
   } else if (fill_col == "source") {
     lines <- c(lines, sprintf(
       "• Groundwater supplied about %s%% of withdrawals in %s, %s%% in %s, and %s%% in 2020%s.",
       share_of(first$year, "Groundwater"), first$year, share_of(last$year, "Groundwater"),
       last$year, share_of(2020, "Groundwater"),
-      if (label == "Domestic") " (2020 domestic assumed groundwater)" else ""))
+      if (label %in% c("Domestic", "Total")) " (2020 domestic assumed groundwater)" else ""))
   } else {
     top <- data |>
       filter(year == 2020) |>

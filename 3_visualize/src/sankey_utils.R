@@ -112,8 +112,7 @@ build_sankey_layout <- function(flows, config) {
     \(c) sum(flows$layout_value[flows$category == c]), numeric(1))
 
   # place_segments() inserts sub_gap *between* the ribbons stacked inside a
-  # node, so a node with n flows needs (n-1) extra sub_gaps of height -
-  # otherwise its last ribbon overshoots the bottom of its own node
+  # node, so a node with n flows needs (n-1) extra sub_gaps of height 
   source_n <- vapply(source_order, \(s) sum(flows$source == s), integer(1))
   category_n <- vapply(category_order, \(c) sum(flows$category == c), integer(1))
   source_layout <- source_layout_totals + sub_gap * (source_n - 1)
@@ -280,13 +279,96 @@ build_sankey_plot <- function(layout, config) {
     theme(legend.position = "none")
 }
 
+#' Build a top-to-bottom Sankey ggplot from `build_sankey_layout()`'s output
+#'
+#' Sources across the top, categories along the bottom (largest left). Each
+#' category gets its sw/gw split (% of category) above its mini bar and its
+#' share of the total below; names are left off for icons added later.
+#'
+#' @inheritParams build_sankey_plot
+#'
+#' @return ggplot
+#'
+build_sankey_vertical_plot <- function(layout, config) {
+
+  mgd <- function(x) format(round(x), big.mark = ",", trim = TRUE)
+  # whole percents, one decimal under 1%
+  pct <- function(x) ifelse(x >= 0.01, paste0(round(100 * x), "%"), 
+                            paste0(round(100 * x, 1), "%"))
+  annotation_font <- config[["annotation_font"]]
+
+  sr <- layout$source_rects
+  cr <- layout$category_rects
+  cd <- layout$category_detail
+
+  # within-category sw/gw shares
+  gap <- layout$detail_bar_x0 - layout$x_category_edge
+  split <- cd |>
+    mutate(share = value / sum(value), .by = category) |>
+    left_join(transmute(cr, category = label, x_mid = (ymin + ymax) / 2), by = "category") |>
+    mutate(
+      label = case_when(
+        share < 0.01 ~ "<1%",
+        # avoid "100%" next to a "<1%" sliver
+        share > 0.99 & share < 1 ~ ">99%",
+        TRUE ~ paste0(round(100 * share), "%")
+      ),
+      y = -(layout$x_category_edge + gap * if_else(source == "Surface water", 0.32, 0.68))
+    )
+
+  ggplot() +
+    geom_polygon(
+      data = layout$ribbons,
+      aes(x = -y, y = -x, group = group, fill = source),
+      color = "white", linewidth = 0.15, alpha = 0.85
+    ) +
+    scale_fill_manual(values = layout$source_colors, guide = "none") +
+    scale_color_manual(values = layout$source_colors, guide = "none") +
+    geom_rect(
+      data = sr,
+      aes(xmin = -ymax, xmax = -ymin, ymin = -layout$x_source_edge, ymax = -layout$x_source),
+      fill = sr$fill, color = "white", linewidth = 0.4
+    ) +
+    geom_text(
+      data = sr,
+      aes(x = -(ymin + ymax) / 2, y = -layout$x_source + 0.25,
+          label = paste0(label, "\n", mgd(total), " mgd")),
+      vjust = 0, lineheight = 0.95, size = config[["name_font_size"]],
+      family = annotation_font, color = sr$fill
+    ) +
+    geom_text(
+      data = split,
+      aes(x = -x_mid, y = y, label = label, color = source),
+      size = config[["detail_font_size"]], family = annotation_font
+    ) +
+    geom_rect(
+      data = cd,
+      aes(xmin = -ymax, xmax = -ymin, ymin = -layout$detail_bar_x1,
+          ymax = -layout$detail_bar_x0, fill = source),
+      color = "white", linewidth = 0.3
+    ) +
+    geom_text(
+      data = cr,
+      aes(x = -(ymin + ymax) / 2, y = -layout$detail_bar_x1 - 0.12,
+          label = pct(total / layout$grand_total)),
+      vjust = 1, size = config[["share_font_size"]], family = annotation_font
+    ) +
+    coord_cartesian(clip = "off") +
+    scale_y_continuous(expand = expansion(
+      mult = c(config[["x_expand_right"]], config[["x_expand_left"]])
+    )) +
+    scale_x_continuous(expand = expansion(mult = config[["stack_expand"]])) +
+    theme_void()
+}
+
 #' Compose + save the full Sankey page
 #'
 #' Same cowplot/font conventions as `build_plot()` (plot_utils.R): canvas,
-#' top-left bold title, bottom-left disclaimer note.
+#' bold title with optional subtitle, bottom-left note. Size, text, alignment
+#' and orientation (`config$vertical`) all come from `config`.
 #'
 #' @param flows tibble; category, source, value (`p2_sankey_flows_tbl`)
-#' @param config tibble; `p0_sankey_config` (one row)
+#' @param config tibble; `p0_sankey_config` (16:9) or `p0_sankey_social_config` (4:5, vertical)
 #' @param out_file chr; output png path
 #'
 #' @return chr; `out_file`
@@ -303,7 +385,11 @@ build_sankey_page <- function(flows, config, out_file) {
   font_hoist(plot_font, silent = TRUE)
 
   layout <- build_sankey_layout(flows, config)
-  sankey_plot <- build_sankey_plot(layout, config)
+  sankey_plot <- if (isTRUE(config[["vertical"]])) {
+    build_sankey_vertical_plot(layout, config)
+  } else {
+    build_sankey_plot(layout, config)
+  }
 
   plot_width <- config[["plot_width"]]
   plot_height <- config[["plot_height"]]
@@ -316,16 +402,30 @@ build_sankey_page <- function(flows, config, out_file) {
                     col = config[["background_color"]])
   )
 
+  # left-aligned titles start at the margin; centered ones at the middle
+  title_hjust <- config[["title_hjust"]]
+  title_x <- if (title_hjust == 0) margin_cowplot else 0.5
+
+  # title with the subtitle on the line below
+  title_layers <- list(
+    draw_text(
+      config[["title_text"]], x = title_x, y = config[["title_y"]],
+      hjust = title_hjust, vjust = 1, family = title_font, color = config[["title_font_color"]],
+      size = config[["title_font_size"]], lineheight = config[["title_lineheight"]]
+    ),
+    draw_text(
+      config[["subtitle_text"]], x = title_x, y = config[["subtitle_y"]],
+      hjust = title_hjust, vjust = 1, family = config[["subtitle_font"]],
+      color = config[["title_font_color"]], size = config[["subtitle_font_size"]]
+    )
+  )
+
   p <- ggdraw(xlim = c(0, 1), ylim = c(0, 1)) +
     draw_grob(canvas, x = 0, y = 1, height = plot_height, width = plot_width,
               hjust = 0, vjust = 1) +
-    draw_text(
-      config[["title_text"]], x = margin_cowplot, y = 1 - margin_cowplot,
-      hjust = 0, vjust = 1, family = title_font, color = config[["title_font_color"]],
-      size = config[["title_font_size"]]
-    ) +
-    draw_plot(sankey_plot, x = 0.0, y = config[["body_y"]], width = 1.0,
-              height = config[["body_height"]]) +
+    title_layers +
+    draw_plot(sankey_plot, x = config[["body_x"]], y = config[["body_y"]],
+              width = config[["body_width"]], height = config[["body_height"]]) +
     draw_label(
       config[["map_note"]], x = margin_cowplot, y = margin_cowplot,
       hjust = 0, vjust = 0, fontfamily = annotation_font,

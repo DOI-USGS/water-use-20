@@ -187,6 +187,16 @@ p3_targets <- list(
     ),
     format = "file"
   ),
+  # 4:5 social version, top-to-bottom, with space for category icons
+  tar_target(
+    p3_sankey_source_use_socials_png,
+    build_sankey_page(
+      flows = p2_sankey_flows_tbl,
+      config = p0_sankey_social_config,
+      out_file = "3_visualize/out/social_sankey_source_use_2020.png"
+    ),
+    format = "file"
+  ),
   ##### Water use time series, 1985-2020 #####
   # One chart per category, stacked by source in that category's colors
   tar_target(
@@ -235,6 +245,32 @@ p3_targets <- list(
       title = "Groundwater withdrawals, 1985–2020",
       config = p0_timeseries_config,
       out_file = "3_visualize/out/timeseries_groundwater_salinity_1985_2020.png"
+    ),
+    format = "file"
+  ),
+  # Total, stacked by salinity (fresh vs saline)
+  tar_target(
+    p3_timeseries_total_salinity_png,
+    build_timeseries_page(
+      data = p2_timeseries_total_salinity_tbl,
+      fill_col = "salinity",
+      fill_colors = p0_timeseries_config[["salinity_colors"]][[1]],
+      title = "Total withdrawals by salinity, 1985–2020",
+      config = p0_timeseries_config,
+      out_file = "3_visualize/out/timeseries_total_salinity_1985_2020.png"
+    ),
+    format = "file"
+  ),
+  # Total, stacked by source (groundwater vs surface water)
+  tar_target(
+    p3_timeseries_total_source_png,
+    build_timeseries_page(
+      data = p2_timeseries_tbl,
+      fill_col = "source",
+      fill_colors = p0_timeseries_config[["source_colors"]][[1]],
+      title = "Total withdrawals by source, 1985–2020",
+      config = p0_timeseries_config,
+      out_file = "3_visualize/out/timeseries_total_source_1985_2020.png"
     ),
     format = "file"
   ),
@@ -384,15 +420,15 @@ p3_targets <- list(
   ),
 
   # Publish the web map assets to S3 (the site reads them from there, not the
-  # bundle). Side-effecting prod write: tar_cue(mode = "never") keeps it out of
+  # bundle). Side-effecting prod write: skip = TRUE keeps it out of
   # a normal tar_make(); run it on purpose with
-  #   targets::tar_make(p3_web_maps_s3)
+  #   skip = FALSE
   # after `aws sso login --profile <your-profile>` and setting AWS_PROFILE.
   # Depends on all 6 web-map targets so stale output can't be published.
   # Returns the public CloudFront URL base the site reads from.
-  tar_target(
+  tarchetypes::tar_skip(
     p3_web_maps_s3,
-    {
+    command = {
       list(
         p3_web_map_imgs, p3_web_map_lines_geojson, p3_web_region_shapes_geojson,
         p3_web_state_shapes_geojson, p3_web_map_manifest_json, p3_web_timeseries_json
@@ -403,6 +439,6 @@ p3_targets <- list(
       )
       "https://dfi09q69oy2jm.cloudfront.net/visualizations/water-use-20/maps/"
     },
-    cue = tar_cue(mode = "never")
+    skip = TRUE #switch to FALSE to run
   )
 )
