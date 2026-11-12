@@ -505,8 +505,8 @@ p1_targets <- list(
 p1_historic_data_fetch <- 
   tarchetypes::tar_map(
     values = tibble::tibble(
-      years = p0_sbitems_historic_tbl$year,
-      sbitems = p0_sbitems_historic_tbl$sbitem,
+      years = p0_sbitems_historic_tbl[["year"]],
+      sbitems = p0_sbitems_historic_tbl[["sbitem"]],
       sbitem_filenames = "all_data_parquet_format.zip"),
     # Download from SB
     tar_target(

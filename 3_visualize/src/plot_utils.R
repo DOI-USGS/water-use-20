@@ -135,9 +135,9 @@ get_legend_non0 <- function(plot) {
 #' @return Nothing - simply registers font variants with system
 #' 
 font_hoist <- function(family, silent = FALSE) {
-  font_specs <- systemfonts::system_fonts() %>%
-    dplyr::filter(family == .env[["family"]]) %>%
-    dplyr::mutate(family = paste(.data[["family"]], .data[["style"]])) %>%
+  font_specs <- systemfonts::system_fonts() |>
+    dplyr::filter(family == .env[["family"]]) |>
+    dplyr::mutate(family = paste(.data[["family"]], .data[["style"]])) |>
     dplyr::select(plain = "path", name = "family")
   
   purrr::pwalk(as.list(font_specs), systemfonts::register_font)
@@ -249,8 +249,8 @@ build_plot <- function(data_sf, data_config_tbl, viz_config_tbl, date_range,
   
   # # If want to check style names
   # # Grab the newly registered font families
-  # source_sans_3_styles <- systemfonts::registry_fonts() %>%
-  #   filter(str_detect(family, plotting_config_tbl[["plot_font"]]), style == "Regular") %>%
+  # source_sans_3_styles <- systemfonts::registry_fonts() |>
+  #   filter(str_detect(family, plotting_config_tbl[["plot_font"]]), style == "Regular") |>
   #   pull(family)
   
   # Build title params

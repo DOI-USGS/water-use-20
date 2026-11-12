@@ -1,5 +1,3 @@
-# source("0_config/src/authentication_helpers.R")
-
 ########## Historical data
 p0_sbitems_historic_tbl <- 
   tibble::tribble(

@@ -1,22 +1,17 @@
 library(targets)
 library(tarchetypes)
 
-tar_option_set(packages = c("cli",
-                            "sbtools",
-                            "archive",
-                            "utils",
-                            "dataRetrieval",
-                            "tidyverse",
+# only packages called without `pkg::`; the rest are namespaced in src/
+# tidytable last: its verbs mask dplyr's
+tar_option_set(packages = c("dplyr",
+                            "tidyr",
+                            "readr",
+                            "purrr",
+                            "tibble",
+                            "ggplot2",
                             "sf",
                             "s2",
-                            "terra",
-                            "tigris",
-                            "rmapshaper",
                             "cowplot",
-                            "grDevices",
-                            "systemfonts",
-                            "ggfx",
-                            "arrow",
                             "tidytable"))
 
 # Also requires system installation of mapshaper

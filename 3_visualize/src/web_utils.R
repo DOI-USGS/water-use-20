@@ -84,9 +84,9 @@ build_web_map_layer <- function(layout, data_layers, land_layers, viz_tbl, frame
   if (!split) return(save(map, ""))
   # generate_map() layers: 1 = shadowed land, 2 = data fill, 3 = borders
   base <- map
-  base$layers <- map$layers[1]
+  base[["layers"]] <- map[["layers"]][1]
   data <- map
-  data$layers <- map$layers[2]
+  data[["layers"]] <- map[["layers"]][2]
   c(save(base, "_base"), save(data, ""))
 }
 

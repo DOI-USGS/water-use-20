@@ -91,7 +91,7 @@ build_sankey_layout <- function(flows, config) {
     arrange(desc(total)) |>
     pull(category)
 
-  grand_total <- sum(flows$value)
+  grand_total <- sum(flows[["value"]])
   node_gap <- grand_total * config[["node_gap_frac"]]
   sub_gap <- grand_total * config[["sub_gap_frac"]]
 
@@ -102,19 +102,19 @@ build_sankey_layout <- function(flows, config) {
   category_scale <- pmax(category_totals_raw, category_floor) / category_totals_raw
   flows <- flows |> mutate(layout_value = value * category_scale[category])
 
-  source_totals <- vapply(source_order, \(s) sum(flows$value[flows$source == s]), numeric(1))
-  category_totals <- vapply(category_order, \(c) sum(flows$value[flows$category == c]), numeric(1))
+  source_totals <- vapply(source_order, \(s) sum(flows[["value"]][flows[["source"]] == s]), numeric(1))
+  category_totals <- vapply(category_order, \(c) sum(flows[["value"]][flows[["category"]] == c]), numeric(1))
 
   # node sizing uses the floored layout_value (so small nodes stay visible)
   source_layout_totals <- vapply(source_order,
-    \(s) sum(flows$layout_value[flows$source == s]), numeric(1))
+    \(s) sum(flows[["layout_value"]][flows[["source"]] == s]), numeric(1))
   category_layout_totals <- vapply(category_order,
-    \(c) sum(flows$layout_value[flows$category == c]), numeric(1))
+    \(c) sum(flows[["layout_value"]][flows[["category"]] == c]), numeric(1))
 
   # place_segments() inserts sub_gap *between* the ribbons stacked inside a
   # node, so a node with n flows needs (n-1) extra sub_gaps of height 
-  source_n <- vapply(source_order, \(s) sum(flows$source == s), integer(1))
-  category_n <- vapply(category_order, \(c) sum(flows$category == c), integer(1))
+  source_n <- vapply(source_order, \(s) sum(flows[["source"]] == s), integer(1))
+  category_n <- vapply(category_order, \(c) sum(flows[["category"]] == c), integer(1))
   source_layout <- source_layout_totals + sub_gap * (source_n - 1)
   category_layout <- category_layout_totals + sub_gap * (category_n - 1)
 
@@ -128,7 +128,7 @@ build_sankey_layout <- function(flows, config) {
     d <- flows |> filter(source == s) |>
       mutate(category = factor(category, levels = category_order)) |>
       arrange(category)
-    place_segments(source_nodes[[s]][["ymax"]], d$category, d$layout_value, sub_gap) |>
+    place_segments(source_nodes[[s]][["ymax"]], d[["category"]], d[["layout_value"]], sub_gap) |>
       mutate(source = s)
   }) |> bind_rows()
 
@@ -137,7 +137,7 @@ build_sankey_layout <- function(flows, config) {
     d <- flows |> filter(category == cat) |>
       mutate(source = factor(source, levels = source_order)) |>
       arrange(source)
-    place_segments(category_nodes[[cat]][["ymax"]], d$source, d$layout_value, sub_gap) |>
+    place_segments(category_nodes[[cat]][["ymax"]], d[["source"]], d[["layout_value"]], sub_gap) |>
       mutate(category = cat)
   }) |> bind_rows()
 
@@ -150,10 +150,10 @@ build_sankey_layout <- function(flows, config) {
   ribbons <- purrr::pmap_dfr(flows, function(source, category, value, ...) {
     L <- source_segments |> filter(source == !!source, label == category)
     R <- category_segments |> filter(category == !!category, label == source)
-    poly <- sankey_ribbon_polygon(L$ymin, L$ymax, R$ymin, R$ymax, x_source_edge, x_category_edge)
-    poly$source <- source
-    poly$category <- category
-    poly$group <- paste(source, category)
+    poly <- sankey_ribbon_polygon(L[["ymin"]], L[["ymax"]], R[["ymin"]], R[["ymax"]], x_source_edge, x_category_edge)
+    poly[["source"]] <- source
+    poly[["category"]] <- category
+    poly[["group"]] <- paste(source, category)
     poly
   })
 
@@ -214,60 +214,60 @@ build_sankey_plot <- function(layout, config) {
   annotation_font <- config[["annotation_font"]]
   name_size <- config[["name_font_size"]]
   detail_size <- config[["detail_font_size"]]
-  text_line_gap <- layout$grand_total * config[["text_line_gap_frac"]]
+  text_line_gap <- layout[["grand_total"]] * config[["text_line_gap_frac"]]
 
-  sr <- layout$source_rects
-  cr <- layout$category_rects
-  cd <- layout$category_detail
+  sr <- layout[["source_rects"]]
+  cr <- layout[["category_rects"]]
+  cd <- layout[["category_detail"]]
 
   ggplot() +
     geom_polygon(
-      data = layout$ribbons,
+      data = layout[["ribbons"]],
       aes(x = x, y = y, group = group, fill = source),
       color = "white", linewidth = 0.15, alpha = 0.85
     ) +
-    scale_fill_manual(values = layout$source_colors,
-                      breaks = names(layout$source_colors), name = NULL) +
+    scale_fill_manual(values = layout[["source_colors"]],
+                      breaks = names(layout[["source_colors"]]), name = NULL) +
     geom_rect(
       data = sr,
-      aes(xmin = layout$x_source, xmax = layout$x_source_edge,
+      aes(xmin = layout[["x_source"]], xmax = layout[["x_source_edge"]],
           ymin = ymin, ymax = ymax),
-      fill = sr$fill, color = "white", linewidth = 0.4
+      fill = sr[["fill"]], color = "white", linewidth = 0.4
     ) +
     geom_text(
       data = sr,
-      aes(x = layout$source_label_x, y = (ymin + ymax) / 2 + text_line_gap / 2,
+      aes(x = layout[["source_label_x"]], y = (ymin + ymax) / 2 + text_line_gap / 2,
           label = label),
-      hjust = 1, size = name_size, family = annotation_font, color = sr$fill
+      hjust = 1, size = name_size, family = annotation_font, color = sr[["fill"]]
     ) +
     geom_text(
       data = sr,
-      aes(x = layout$source_label_x, y = (ymin + ymax) / 2 - text_line_gap / 2,
+      aes(x = layout[["source_label_x"]], y = (ymin + ymax) / 2 - text_line_gap / 2,
           label = paste0(mgd(total), " mgd")),
-      hjust = 1, size = name_size, family = annotation_font, color = sr$fill
+      hjust = 1, size = name_size, family = annotation_font, color = sr[["fill"]]
     ) +
     geom_rect(
       data = cd,
-      aes(xmin = layout$detail_bar_x0, xmax = layout$detail_bar_x1,
+      aes(xmin = layout[["detail_bar_x0"]], xmax = layout[["detail_bar_x1"]],
           ymin = ymin, ymax = ymax, fill = source),
       color = "white", linewidth = 0.3, show.legend = FALSE
     ) +
     geom_text(
       data = cd,
-      aes(x = layout$detail_value_x, y = (ymin + ymax) / 2,
+      aes(x = layout[["detail_value_x"]], y = (ymin + ymax) / 2,
           label = paste0(mgd(value), " mgd")),
       hjust = 1, size = detail_size, family = annotation_font,
-      color = unname(layout$source_colors[cd$source])
+      color = unname(layout[["source_colors"]][cd[["source"]]])
     ) +
     geom_text(
       data = cr,
-      aes(x = layout$category_label_x, y = (ymin + ymax) / 2 + text_line_gap / 2,
+      aes(x = layout[["category_label_x"]], y = (ymin + ymax) / 2 + text_line_gap / 2,
           label = label),
       hjust = 0, size = name_size, family = annotation_font
     ) +
     geom_text(
       data = cr,
-      aes(x = layout$category_label_x, y = (ymin + ymax) / 2 - text_line_gap / 2,
+      aes(x = layout[["category_label_x"]], y = (ymin + ymax) / 2 - text_line_gap / 2,
           label = paste0(mgd(total), " mgd")),
       hjust = 0, size = name_size, family = annotation_font
     ) +
@@ -297,12 +297,12 @@ build_sankey_vertical_plot <- function(layout, config) {
                             paste0(round(100 * x, 1), "%"))
   annotation_font <- config[["annotation_font"]]
 
-  sr <- layout$source_rects
-  cr <- layout$category_rects
-  cd <- layout$category_detail
+  sr <- layout[["source_rects"]]
+  cr <- layout[["category_rects"]]
+  cd <- layout[["category_detail"]]
 
   # within-category sw/gw shares
-  gap <- layout$detail_bar_x0 - layout$x_category_edge
+  gap <- layout[["detail_bar_x0"]] - layout[["x_category_edge"]]
   split <- cd |>
     mutate(share = value / sum(value), .by = category) |>
     left_join(transmute(cr, category = label, x_mid = (ymin + ymax) / 2), by = "category") |>
@@ -313,28 +313,28 @@ build_sankey_vertical_plot <- function(layout, config) {
         share > 0.99 & share < 1 ~ ">99%",
         TRUE ~ paste0(round(100 * share), "%")
       ),
-      y = -(layout$x_category_edge + gap * if_else(source == "Surface water", 0.32, 0.68))
+      y = -(layout[["x_category_edge"]] + gap * if_else(source == "Surface water", 0.32, 0.68))
     )
 
   ggplot() +
     geom_polygon(
-      data = layout$ribbons,
+      data = layout[["ribbons"]],
       aes(x = -y, y = -x, group = group, fill = source),
       color = "white", linewidth = 0.15, alpha = 0.85
     ) +
-    scale_fill_manual(values = layout$source_colors, guide = "none") +
-    scale_color_manual(values = layout$source_colors, guide = "none") +
+    scale_fill_manual(values = layout[["source_colors"]], guide = "none") +
+    scale_color_manual(values = layout[["source_colors"]], guide = "none") +
     geom_rect(
       data = sr,
-      aes(xmin = -ymax, xmax = -ymin, ymin = -layout$x_source_edge, ymax = -layout$x_source),
-      fill = sr$fill, color = "white", linewidth = 0.4
+      aes(xmin = -ymax, xmax = -ymin, ymin = -layout[["x_source_edge"]], ymax = -layout[["x_source"]]),
+      fill = sr[["fill"]], color = "white", linewidth = 0.4
     ) +
     geom_text(
       data = sr,
-      aes(x = -(ymin + ymax) / 2, y = -layout$x_source + 0.25,
+      aes(x = -(ymin + ymax) / 2, y = -layout[["x_source"]] + 0.25,
           label = paste0(label, "\n", mgd(total), " mgd")),
       vjust = 0, lineheight = 0.95, size = config[["name_font_size"]],
-      family = annotation_font, color = sr$fill
+      family = annotation_font, color = sr[["fill"]]
     ) +
     geom_text(
       data = split,
@@ -343,14 +343,14 @@ build_sankey_vertical_plot <- function(layout, config) {
     ) +
     geom_rect(
       data = cd,
-      aes(xmin = -ymax, xmax = -ymin, ymin = -layout$detail_bar_x1,
-          ymax = -layout$detail_bar_x0, fill = source),
+      aes(xmin = -ymax, xmax = -ymin, ymin = -layout[["detail_bar_x1"]],
+          ymax = -layout[["detail_bar_x0"]], fill = source),
       color = "white", linewidth = 0.3
     ) +
     geom_text(
       data = cr,
-      aes(x = -(ymin + ymax) / 2, y = -layout$detail_bar_x1 - 0.12,
-          label = pct(total / layout$grand_total)),
+      aes(x = -(ymin + ymax) / 2, y = -layout[["detail_bar_x1"]] - 0.12,
+          label = pct(total / layout[["grand_total"]])),
       vjust = 1, size = config[["share_font_size"]], family = annotation_font
     ) +
     coord_cartesian(clip = "off") +
