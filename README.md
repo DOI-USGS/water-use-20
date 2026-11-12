@@ -12,23 +12,11 @@
 
 **Point of contact**: Elmera Azadpour ([eazadpour\@usgs.gov](mailto:eazadpour@usgs.gov){.email})
 
-**Repository Type**: *R* script supporting publication
+**Repository Type**: *R* script 
 
-**Year of Origin**: 2026 (original publication)
-
-**Year of Version**: 2026
-
-**Digital Object Identifier (DOI)**: [https://doi.org/[TBD]](https://doi.org/%5BTBD%5D){.uri}
-
-**USGS Information Product Data System (IPDS) no.**: IP-195533 (internal agency tracking)
+**Year of Origin**: 2026 
 
 ------------------------------------------------------------------------
-
-> *A newer version of the software may be available. See <https://code.usgs.gov/wma/vizlab/water-use-20/-/releases> to view all releases.*
-
-## Citation
-
-Azadpour E, Archer A. 2026. Water Use in the United States. U.S. Geological Survey software release. Reston, Va. [https://doi.org/[TBD]](https://doi.org/%5BTBD%5D){.uri}.
 
 ## Setup {#setup}
 
@@ -251,12 +239,6 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details on the process for su
 ## License
 
 This project is licensed under the Creative Commons CC0 1.0 Universal License - see the [LICENSE.md](LICENSE.md) file for details.
-
-## Suggested Citation
-
-In the spirit of open source, please cite any re-use of the source code stored in this repository. Below is the suggested citation:
-
-> Azadpour E, Archer A. 2026. Water Use in the United States. U.S. Geological Survey software release. Reston, Va. [https://doi.org/[TBD]](https://doi.org/%5BTBD%5D){.uri}.
 
 ## Contact Information
 
