@@ -234,7 +234,7 @@ Please read [CONTRIBUTING.md](CONTRIBUTING.md) for details on the process for su
 ## Authors
 
 - [**Elmera Azadpour**](https://www.usgs.gov/staff-profiles/elmera-azadpour) - *Data scientist/visualization specialist* - [USGS Water Mission Area](https://www.usgs.gov/mission-areas/water-resources)
-- [**Althea Archer**](https://www.usgs.gov/staff-profiles/althea-a-archer) - *Data scientist* - [USGS Water Mission Area](https://www.usgs.gov/mission-areas/water-resources)
+- [**Althea Archer**](https://www.usgs.gov/staff-profiles/althea-a-archer) - *Lead, Communications and Engagement Team* - [USGS Water Mission Area](https://www.usgs.gov/mission-areas/water-resources)
 
 ## License
 
