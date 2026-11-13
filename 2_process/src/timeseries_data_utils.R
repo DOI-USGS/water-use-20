@@ -127,21 +127,21 @@ build_timeseries_summary_text <- function(data, label, fill_col, years, out_file
   hist <- filter(by_year, year < 2020)
   first <- hist[1, ]
   last <- hist[nrow(hist), ]
-  peak <- hist[which.max(hist$value), ]
-  change <- round(100 * (last$value - first$value) / first$value)
+  peak <- hist[which.max(hist[["value"]]), ]
+  change <- round(100 * (last[["value"]] - first[["value"]]) / first[["value"]])
 
   lines <- sprintf(
     "From %s to %s, %s withdrawals peaked in %s at about %s Mgal/d and were about %s Mgal/d in %s (%s%% from %s).",
-    first$year, last$year, tolower(label), peak$year, mgd(peak$value), mgd(last$value),
-    last$year, sprintf("%+d", change), first$year)
+    first[["year"]], last[["year"]], tolower(label), peak[["year"]], mgd(peak[["value"]]), mgd(last[["value"]]),
+    last[["year"]], sprintf("%+d", change), first[["year"]])
   lines <- c(lines, sprintf(
     "• In 2020, withdrawals were about %s Mgal/d. 2020 values are modeled estimates, so the change from %s partly reflects different methods.",
-    mgd(by_year$value[by_year$year == 2020]), last$year))
+    mgd(by_year[["value"]][by_year[["year"]] == 2020]), last[["year"]]))
 
   # share of groundwater (category), saline (groundwater) or top two categories (total)
   share_of <- \(y, keep, digits = 0) {
     d <- filter(data, year == y)
-    round(100 * sum(d$value[d[[fill_col]] %in% keep]) / sum(d$value), digits)
+    round(100 * sum(d[["value"]][d[[fill_col]] %in% keep]) / sum(d[["value"]]), digits)
   }
   if (fill_col == "salinity") {
     # which 2020 categories have saline estimates
@@ -149,13 +149,13 @@ build_timeseries_summary_text <- function(data, label, fill_col, years, out_file
       "2020 saline is thermoelectric and mining only"
     lines <- c(lines, sprintf(
       "• Saline water was about %s%% of %s withdrawals in %s, %s%% in %s, and %s%% in 2020 (%s).",
-      share_of(first$year, "Saline", 1), tolower(label), first$year,
-      share_of(last$year, "Saline", 1), last$year, share_of(2020, "Saline", 1), saline_note))
+      share_of(first[["year"]], "Saline", 1), tolower(label), first[["year"]],
+      share_of(last[["year"]], "Saline", 1), last[["year"]], share_of(2020, "Saline", 1), saline_note))
   } else if (fill_col == "source") {
     lines <- c(lines, sprintf(
       "• Groundwater supplied about %s%% of withdrawals in %s, %s%% in %s, and %s%% in 2020%s.",
-      share_of(first$year, "Groundwater"), first$year, share_of(last$year, "Groundwater"),
-      last$year, share_of(2020, "Groundwater"),
+      share_of(first[["year"]], "Groundwater"), first[["year"]], share_of(last[["year"]], "Groundwater"),
+      last[["year"]], share_of(2020, "Groundwater"),
       if (label %in% c("Domestic", "Total")) " (2020 domestic assumed groundwater)" else ""))
   } else {
     top <- data |>
@@ -166,10 +166,10 @@ build_timeseries_summary_text <- function(data, label, fill_col, years, out_file
     top <- top[1:2]
     lines <- c(lines, sprintf(
       "• %s and %s made up about %s%% of withdrawals in %s and %s%% in 2020.",
-      top[1], tolower(top[2]), share_of(first$year, top), first$year, share_of(2020, top)))
+      top[1], tolower(top[2]), share_of(first[["year"]], top), first[["year"]], share_of(2020, top)))
   }
 
-  missing <- setdiff(years, by_year$year)
+  missing <- setdiff(years, by_year[["year"]])
   if (length(missing)) lines <- c(lines, sprintf(
     "• Not reported separately in %s.", paste(missing, collapse = ", ")))
 

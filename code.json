@@ -1,0 +1,41 @@
+[
+  {
+    "name": "water-use-20",
+    "organization": "U.S. Geological Survey",
+    "description": "Water use in the United States 2020",
+    "version": "main",
+    "status": "Development",
+    "permissions": {
+      "usageType": "openSource",
+      "licenses": [
+        {
+          "name": "Public Domain, CC0-1.0",
+          "URL": "https://code.usgs.gov/wma/vizlab/water-use-20/-/raw/main/LICENSE.md"
+        }
+      ]
+    },
+    "homepageURL": "https://water.usgs.gov/vizlab/water-use-20/",
+    "downloadURL": "https://code.usgs.gov/wma/vizlab/water-use-20/-/archive/main/water-use-20-main.zip",
+    "disclaimerURL": "https://code.usgs.gov/wma/vizlab/water-use-20/-/raw/main/DISCLAIMER.md",
+    "repositoryURL": "https://code.usgs.gov/wma/vizlab/water-use-20.git",
+    "vcs": "git",
+    "laborHours": 80,
+    "tags": [
+      "R",
+      "USGS",
+       "visualization"
+    ],
+    "languages": [
+      "R",
+      "Vue",
+      "JavaScript"
+    ],
+    "contact": {
+      "name": "Elmera Azadpour",
+      "email": "eazadpour@usgs.gov"
+    },
+    "date": {
+      "metadataLastUpdated": "2026-11-12"
+    }
+  }
+]

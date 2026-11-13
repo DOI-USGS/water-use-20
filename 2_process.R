@@ -46,7 +46,8 @@ p2_targets <- list(
       bounding_poly_sf = p2_conus_sf, 
       proj = p0_conus_proj, 
       out_file = "2_process/out/huc12_simp_clip.shp"
-    )
+    ),
+    format = "file"
   ),
   
   ##### Water use data processing #####
@@ -179,12 +180,12 @@ p2_targets <- list(
     p2_oconus_states_sf,
     {
       states_sf <- tigris::states(cb = T, resolution = "20m") |>
-        filter(STUSPS %in% state.abb) |>
+        dplyr::filter(STUSPS %in% state.abb) |>
         tigris::shift_geometry(preserve_area = FALSE)
       # lift AK + HI toward CONUS, then nudge just Alaska up a bit more
-      states_sf <- lift_oconus_insets(states_sf, states_sf$STUSPS %in% c("AK", "HI"),
+      states_sf <- lift_oconus_insets(states_sf, states_sf[["STUSPS"]] %in% c("AK", "HI"),
                                       frac = p0_oconus_lift_frac)
-      lift_oconus_insets(states_sf, states_sf$STUSPS == "AK",
+      lift_oconus_insets(states_sf, states_sf[["STUSPS"]] == "AK",
                          frac = p0_alaska_lift_frac)
     }
   ),

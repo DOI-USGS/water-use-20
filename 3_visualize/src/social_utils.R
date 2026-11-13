@@ -63,9 +63,9 @@ social_chart <- function(layout, ts_layers, ts_config, config) {
                     fill_colors = ts_config[["salinity_colors"]][[1]])
   )
 
-  build_timeseries_chart(args$data, args$fill_col, args$fill_colors, config, y_unit = "mgd",
+  build_timeseries_chart(args[["data"]], args[["fill_col"]], args[["fill_colors"]], config, y_unit = "mgd",
                          top_expand = config[["chart_top_expand"]]) +
-    guides(fill = guide_legend(nrow = if (length(args$fill_colors) > 4) 2 else 1)) +
+    guides(fill = guide_legend(nrow = if (length(args[["fill_colors"]]) > 4) 2 else 1)) +
     # centered legend below the chart, text sized to match the map's color bar
     theme(legend.position = "bottom",
           legend.justification = "center",

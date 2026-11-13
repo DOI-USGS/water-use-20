@@ -50,7 +50,7 @@ sb_initialize_and_download_zipped <- function(sb_id,
   # If the destination file does exist, check dates before downloading
   if(does_file_exist){
     
-    item_metadata <- sbtools::item_get(sb_id)$files
+    item_metadata <- sbtools::item_get(sb_id)[["files"]]
     
     file_index <- purrr::map(item_metadata, `[`, "name") |>
       unlist(use.names = FALSE) |>
@@ -61,11 +61,11 @@ sb_initialize_and_download_zipped <- function(sb_id,
     
     # If no hash is available check dates:
     # Get upload date from SB
-    ul_time <- file_metadata$dateUploaded |>
+    ul_time <- file_metadata[["dateUploaded"]] |>
       as.POSIXct(format = "%Y-%m-%dT%T", tz = "UTC")
     
     # Get download date
-    dl_time <- file.info(unzip_file_to_check)$mtime |>
+    dl_time <- file.info(unzip_file_to_check)[["mtime"]] |>
       `attr<-`("tzone", "UTC")
     
     download_needed <- ul_time > dl_time
@@ -131,7 +131,7 @@ sb_initialize_and_download <- function(sb_id,
   
   if(does_file_exist){
     
-    item_metadata <- sbtools::item_get(sb_id)$files
+    item_metadata <- sbtools::item_get(sb_id)[["files"]]
     
     file_index <- purrr::map(item_metadata, `[`, "name") |>
       unlist(use.names = FALSE) |>
@@ -142,11 +142,11 @@ sb_initialize_and_download <- function(sb_id,
     
     # If no hash is available check dates:
     # Get upload date from SB
-    ul_time <- file_metadata$dateUploaded |>
+    ul_time <- file_metadata[["dateUploaded"]] |>
       as.POSIXct(format = "%Y-%m-%dT%T", tz = "UTC")
     
     # Get download date
-    dl_time <- file.info(destinations)$mtime |>
+    dl_time <- file.info(destinations)[["mtime"]] |>
       `attr<-`("tzone", "UTC")
     
     download_needed <- ul_time > dl_time

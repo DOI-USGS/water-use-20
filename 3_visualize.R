@@ -41,16 +41,17 @@ p3_targets <- list(
   tar_target(
     p3_oconus_locator_png,
     {
+      # dplyr:: keeps the sf class (tidytable::filter drops it)
       states_geo <- tigris::states(cb = TRUE, resolution = "20m") |>
-        filter(STUSPS %in% state.abb)
-      conus_geo <- filter(states_geo, !STUSPS %in% c("AK", "HI")) 
+        dplyr::filter(STUSPS %in% state.abb)
+      conus_geo <- dplyr::filter(states_geo, !STUSPS %in% c("AK", "HI"))
       # same as the CONUS locator, but highlight + box CONUS, AK, and HI
       extent_locator_map(
         in_map = conus_geo,
         add_sf = list(
           conus_geo,
-          filter(states_geo, STUSPS == "AK"),
-          filter(states_geo, STUSPS == "HI")
+          dplyr::filter(states_geo, STUSPS == "AK"),
+          dplyr::filter(states_geo, STUSPS == "HI")
         ),
         shift_longitude = TRUE,
         graticules = 30,

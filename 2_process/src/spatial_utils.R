@@ -63,8 +63,8 @@ build_oconus_wu_sf <- function(huc12_shp, averaged_wide, land_sf,
     sf::st_cast("MULTIPOLYGON")
 
   # lift AK + HI toward CONUS, then nudge just Alaska up a bit more
-  is_inset <- substr(oconus_sf$HUC, 1, 2) %in% c("19", "20")
-  is_alaska <- substr(oconus_sf$HUC, 1, 2) == "19"
+  is_inset <- substr(oconus_sf[["HUC"]], 1, 2) %in% c("19", "20")
+  is_alaska <- substr(oconus_sf[["HUC"]], 1, 2) == "19"
   oconus_sf <- lift_oconus_insets(oconus_sf, is_inset, frac = oconus_lift_frac)
   oconus_sf <- lift_oconus_insets(oconus_sf, is_alaska, frac = alaska_lift_frac)
 

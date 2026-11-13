@@ -259,9 +259,9 @@ build_total_wu_summary_text <- function(total_wide, crosswalk, config, out_dir) 
     mgd(national), config[["summary_water"]], config[["summary_categories"]])
   lines <- c(lines, sprintf(
     "• The %s hydrologic region withdrew the most at %s (%s mgd), followed by %s at %s (%s mgd). The %s region used the least, with about %s mgd (%s).",
-    reg$Region_nam[1], pct(reg$pct[1]), mgd(reg$mgd[1]),
-    reg$Region_nam[2], pct(reg$pct[2]), mgd(reg$mgd[2]),
-    lo$Region_nam, mgd(lo$mgd), pct(lo$pct)))
+    reg[["Region_nam"]][1], pct(reg[["pct"]][1]), mgd(reg[["mgd"]][1]),
+    reg[["Region_nam"]][2], pct(reg[["pct"]][2]), mgd(reg[["mgd"]][2]),
+    lo[["Region_nam"]], mgd(lo[["mgd"]]), pct(lo[["pct"]])))
   lines <- c(lines, paste("•", config[["map_note"]]))
 
   out_path <- file.path(out_dir, paste0(gsub(" ", "_", config[["wu_cat"]]), "_summary.txt"))
@@ -337,7 +337,7 @@ national_monthly_totals <- function(filepath, years = NULL) {
     d <- d[keep, , drop = FALSE]
   }
   hucs <- setdiff(names(d), "year_month")
-  data.frame(month = as.integer(substr(d$year_month, 6, 7)),
+  data.frame(month = as.integer(substr(d[["year_month"]], 6, 7)),
              national_mgd = rowSums(d[hucs], na.rm = TRUE)) |>
     summarise(national_mgd = mean(national_mgd), .by = month) |>
     arrange(month)
@@ -365,7 +365,7 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
   cfg <- filter(data_config_tbl, wu_cat == cat)
 
   # livestock reports OCONUS areas separately; keep the main stats lower-48 only
-  is_oconus <- substr(averaged$HUC, 1, 2) %in% c("19", "20", "21", "22")
+  is_oconus <- substr(averaged[["HUC"]], 1, 2) %in% c("19", "20", "21", "22")
   oconus <- averaged[is_oconus, ]
   if (cat == "livestock") averaged <- averaged[!is_oconus, ]
 
@@ -376,21 +376,21 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
 
   # national total per variable + a lookup by role var
   natl <- summarise(averaged, mgd = sum(mean_value, na.rm = TRUE), .by = var)
-  natl_of <- \(v) if (length(v)) natl$mgd[match(v, natl$var)] else NA_real_
+  natl_of <- \(v) if (length(v)) natl[["mgd"]][match(v, natl[["var"]])] else NA_real_
 
   # role variables, from the config subtitle attributes
-  is_wd <- cfg$wu_type == "withdrawals"
-  v_wd <- cfg$var[is_wd & cfg$display_subtitle_source == "total" &
-                  cfg$display_subtitle_salinity != "saline" &
-                  cfg$display_subtitle_location == ""]
-  v_cu <- cfg$var[cfg$wu_type == "consumptive use" &
-                  cfg$display_subtitle_source == "total"]
-  v_sw <- cfg$var[is_wd & cfg$display_subtitle_source == "surface water" &
-                  cfg$display_subtitle_salinity != "saline"]
-  v_gw <- cfg$var[is_wd & cfg$display_subtitle_source == "groundwater"]
-  v_in <- cfg$var[cfg$display_subtitle_location == "indoor"]
-  v_out <- cfg$var[cfg$display_subtitle_location == "outdoor"]
-  v_sal <- cfg$var[cfg$display_subtitle_salinity == "saline"]
+  is_wd <- cfg[["wu_type"]] == "withdrawals"
+  v_wd <- cfg[["var"]][is_wd & cfg[["display_subtitle_source"]] == "total" &
+                  cfg[["display_subtitle_salinity"]] != "saline" &
+                  cfg[["display_subtitle_location"]] == ""]
+  v_cu <- cfg[["var"]][cfg[["wu_type"]] == "consumptive use" &
+                  cfg[["display_subtitle_source"]] == "total"]
+  v_sw <- cfg[["var"]][is_wd & cfg[["display_subtitle_source"]] == "surface water" &
+                  cfg[["display_subtitle_salinity"]] != "saline"]
+  v_gw <- cfg[["var"]][is_wd & cfg[["display_subtitle_source"]] == "groundwater"]
+  v_in <- cfg[["var"]][cfg[["display_subtitle_location"]] == "indoor"]
+  v_out <- cfg[["var"]][cfg[["display_subtitle_location"]] == "outdoor"]
+  v_sal <- cfg[["var"]][cfg[["display_subtitle_salinity"]] == "saline"]
 
   total <- natl_of(v_wd)
   fresh <- if (cat == "thermoelectric") "freshwater " else ""
@@ -398,7 +398,7 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
   # time frame + monthly series come from the withdrawal-total wide csv
   wd_cfg <- filter(cfg, var == v_wd)
   
-  wd_path <- file.path(wd_cfg$data_file_out_dir, wd_cfg$data_file_out_name)
+  wd_path <- file.path(wd_cfg[["data_file_out_dir"]], wd_cfg[["data_file_out_name"]])
   
   yrs <- sort(unique(as.integer(substr(
     tidytable::fread(wd_path, select = "year_month",
@@ -441,9 +441,9 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
   
   lines <- c(lines, sprintf(
     "• The %s hydrologic region withdrew the most at %s (%s mgd), followed by %s at %s (%s mgd). The %s region used the least, with about %s mgd (%s).",
-    reg$Region_nam[1], pct(reg$pct[1]), mgd(reg$mgd[1]),
-    reg$Region_nam[2], pct(reg$pct[2]), mgd(reg$mgd[2]),
-    lo$Region_nam, mgd(lo$mgd), pct(lo$pct)))
+    reg[["Region_nam"]][1], pct(reg[["pct"]][1]), mgd(reg[["mgd"]][1]),
+    reg[["Region_nam"]][2], pct(reg[["pct"]][2]), mgd(reg[["mgd"]][2]),
+    lo[["Region_nam"]], mgd(lo[["mgd"]]), pct(lo[["pct"]])))
   
   # top-two and bottom month (aquaculture is annual; summarized separately)
   m <- arrange(national_monthly_totals(wd_path, years = yrs),
@@ -451,9 +451,9 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
   lines <- c(lines, sprintf(
     "• %s withdrawals are highest in %s at %s mgd, followed by %s at %s mgd. %s has the lowest at %s mgd.",
     stringr::str_to_sentence(cat),
-    month.name[m$month[1]], mgd(m$national_mgd[1]),
-    month.name[m$month[2]], mgd(m$national_mgd[2]),
-    month.name[m$month[nrow(m)]], mgd(m$national_mgd[nrow(m)])))
+    month.name[m[["month"]][1]], mgd(m[["national_mgd"]][1]),
+    month.name[m[["month"]][2]], mgd(m[["national_mgd"]][2]),
+    month.name[m[["month"]][nrow(m)]], mgd(m[["national_mgd"]][nrow(m)])))
   
   # domestic indoor / outdoor
   if (length(v_in) && length(v_out)) {
@@ -494,8 +494,8 @@ build_wu_summary_text <- function(cat, averaged, crosswalk,
         sprintf("%s withdrawals for OCONUS areas (%s), where reported:",
                 stringr::str_to_sentence(cat),
                 if (length(yrs) == 1) yrs else paste0(min(yrs), "–", max(yrs))),
-        sprintf("• %s: about %s mgd", oc$area,
-                format(round(oc$mgd, 1), big.mark = ",")))
+        sprintf("• %s: about %s mgd", oc[["area"]],
+                format(round(oc[["mgd"]], 1), big.mark = ",")))
     }
   }
 
@@ -557,12 +557,12 @@ build_aquaculture_summary_text <- function(in_csv, config, out_dir) {
                   sw = num(raw[["AQ-WSWFr"]]), total = num(raw[["AQ-WFrTo"]]))
 
   year <- config[["map_start_year"]]
-  natl <- sum(d$total, na.rm = TRUE)
+  natl <- sum(d[["total"]], na.rm = TRUE)
   mgd <- \(x) format(round(x), big.mark = ",")
   pct <- \(x) paste0("about ", ifelse(x >= 0.1, round(x, 1), signif(x, 1)), "%")
   nm <- \(a) state.name[match(a, state.abb)]  
-  ranked <- d[order(-d$total), ]
-  reported <- ranked[!is.na(ranked$total), ]
+  ranked <- d[order(-d[["total"]]), ]
+  reported <- ranked[!is.na(ranked[["total"]]), ]
   least <- reported[nrow(reported), ]
 
   lines <- sprintf(
@@ -570,15 +570,15 @@ build_aquaculture_summary_text <- function(in_csv, config, out_dir) {
     year, mgd(natl))
   lines <- c(lines, sprintf(
     "• Withdrawals from surface water totaled %s mgd (%s) and from groundwater %s mgd (%s).",
-    mgd(sum(d$sw, na.rm = TRUE)), pct(100 * sum(d$sw, na.rm = TRUE) / natl),
-    mgd(sum(d$gw, na.rm = TRUE)), pct(100 * sum(d$gw, na.rm = TRUE) / natl)))
+    mgd(sum(d[["sw"]], na.rm = TRUE)), pct(100 * sum(d[["sw"]], na.rm = TRUE) / natl),
+    mgd(sum(d[["gw"]], na.rm = TRUE)), pct(100 * sum(d[["gw"]], na.rm = TRUE) / natl)))
   lines <- c(lines, sprintf(
     "• %s withdrew the most at %s mgd (%s), followed by %s at %s mgd (%s); %s withdrew the least at %s mgd (%s).",
-    nm(reported$state[1]), mgd(reported$total[1]), pct(100 * reported$total[1] / natl),
-    nm(reported$state[2]), mgd(reported$total[2]), pct(100 * reported$total[2] / natl),
-    nm(least$state), mgd(least$total), pct(100 * least$total / natl)))
+    nm(reported[["state"]][1]), mgd(reported[["total"]][1]), pct(100 * reported[["total"]][1] / natl),
+    nm(reported[["state"]][2]), mgd(reported[["total"]][2]), pct(100 * reported[["total"]][2] / natl),
+    nm(least[["state"]]), mgd(least[["total"]]), pct(100 * least[["total"]] / natl)))
 
-  wh <- d$state[is.na(d$total)]
+  wh <- d[["state"]][is.na(d[["total"]])]
   if (length(wh)) lines <- c(lines, sprintf(
     "• Values for %s %s (%s) were not available.",
     length(wh), ifelse(length(wh) == 1, "state", "states"),
