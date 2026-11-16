@@ -211,7 +211,7 @@ p0_targets <- list(
          "ps" = list("#EADEDE", "#452222"),
          "te" = list("#D0E7F0", "#121e31"),
          "dom" = list("#e8e3f2", "#2c1e42"),
-         "ind" = list("#d2d5d4", "#212423"),
+         "ind" = list("#F0F0F0", "#212423"),
          "ls" = list("#e5eadf", "#3f4b30"),
          "aq" = list("#c6dedd", "#244242"),
          "mi" = list("#f5e7d3", "#342109"),
@@ -422,9 +422,12 @@ p0_targets <- list(
         shadow_color = ifelse(grepl("te|mi", var), "grey70", "grey50"),
         # mining only lists HUC12s with mining, so fill the land with its lowest color (no mining = 0)
         land_fill = ifelse(var == "miwdtot", unlist(p0_viz_custom_palettes[["mi"]])[1], "white"),
-        # livestock 
-        map_note = ifelse(var == "lswdtot",
-          "Estimated monthly values averaged from\nJanuary to December 2022 by HUC12", NA_character_)
+        # livestock (2022 proxy) and industrial are estimated, not modeled
+        map_note = case_when(
+          var == "lswdtot" ~ "Estimated monthly values averaged from\nJanuary to December 2022 by HUC12",
+          var == "indwdtot" ~ "Estimated monthly values averaged from\nJan to Dec 2020 by HUC12",
+          TRUE ~ NA_character_
+        )
       )
   ),
   # Viz config rows for the avg_2020 branch, in the same order as
