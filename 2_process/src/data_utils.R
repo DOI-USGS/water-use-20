@@ -241,7 +241,8 @@ build_total_wu_summary_text <- function(total_wide, crosswalk, config, out_dir) 
   mgd <- \(x) format(round(x), big.mark = ",")
   pct <- \(x) paste0("about ", ifelse(x >= 0.1, round(x, 1), signif(x, 1)), "%")
 
-  total_wide <- as_tibble(total_wide)
+  # lower 48 only (drops AK/HI mining + livestock), matching the Sankey
+  total_wide <- filter_lower48(total_wide)
   national <- sum(total_wide[[wu_var]], na.rm = TRUE)
 
   reg <- total_wide |>
