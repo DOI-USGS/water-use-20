@@ -182,7 +182,7 @@ p3_targets <- list(
   tar_target(
     p3_sankey_source_use_png,
     build_sankey_page(
-      flows = p2_sankey_flows_tbl,
+      flows = p2_timeseries_flows_2020_tbl,
       config = p0_sankey_config,
       out_file = "3_visualize/out/sankey_source_use_2020.png"
     ),
@@ -192,7 +192,7 @@ p3_targets <- list(
   tar_target(
     p3_sankey_source_use_socials_png,
     build_sankey_page(
-      flows = p2_sankey_flows_tbl,
+      flows = p2_timeseries_flows_2020_tbl,
       config = p0_sankey_social_config,
       out_file = "3_visualize/out/social_sankey_source_use_2020.png"
     ),
