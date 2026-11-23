@@ -18,11 +18,11 @@
 
 ------------------------------------------------------------------------
 
-## Setup {#setup}
+## Setup
 
 Complete these one-time steps before running the pipeline.
 
-### R packages {#r-packages}
+### R packages
 
 Install the required R packages:
 
@@ -61,7 +61,7 @@ Maps and charts are rendered with **Source Sans 3**, set by `plot_font` in the p
 2.  Install the **static** `.ttf` files on your system (double-click each `.ttf` on macOS/Windows, or place them in `~/.local/share/fonts/` on Linux and run `fc-cache -f`).
 3.  In RStudio ≥ 1.4, go to **Tools \> Global Options \> General \> Graphics** and set the Backend to **AGG** so the IDE preview also uses `ragg`.
 
-### ScienceBase login {#sciencebase-login}
+### ScienceBase login
 
 Most source data are downloaded from ScienceBase: the 2020 domestic, industrial, livestock, aquaculture, and mining data releases, the 1985-2015 historic water-use data, the HUC12 boundaries, and the HUC12-to-hydrologic-region crosswalk. These downloads use an authenticated ScienceBase session, so log in before running the pipeline:
 
@@ -73,7 +73,7 @@ Most source data are downloaded from ScienceBase: the 2020 domestic, industrial,
 
 `initialize_and_cache_sb()` then caches your username and token in the project `.Renviron`, so the pipeline can refresh the session in new R sessions for up to 10 hours. After that, re-run `source("00_setup.R")`.
 
-### Website {#website}
+### Website
 
 The website is a [Vue 3](https://vuejs.org/) app built with [Vite](https://vite.dev/) in [`src/`](src/). To work on it locally, install [Node.js](https://nodejs.org/) and the site's dependencies from the repository root:
 
@@ -101,7 +101,7 @@ This downloads the U.S. state boundaries with `tigris` and should complete in un
 
 A first full run takes roughly 1 hour, most of it spent downloading the Data Companion and ScienceBase data and averaging the HUC12 values. After that, `tar_make()` only rebuilds the targets affected by your changes.
 
-### Publishing web map assets to S3 {#publishing-web-map-assets-to-s3}
+### Publishing web map assets to S3
 
 The website's interactive map layers (category webps, line/region/state geojson layers, the manifest, and the national timeseries json) are served from S3 rather than bundled with the site (`WaterUseMap.vue`, `WaterUseTrends.vue`, and `LearnMoreBubbles.vue` read them from `${VITE_APP_S3_PROD_URL}water-use-20/maps/`). When any of these outputs change, republish them so the site picks up the new files.
 
