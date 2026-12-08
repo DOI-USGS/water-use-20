@@ -5,8 +5,8 @@ export default {
         "An understanding of where, when, why, and how much water is used for beneficial use is fundamental to understanding the Nation's water availability."
     ],
     // shown below the authorship section; update lastUpdated when the site changes
-    published: "December 10, 2026",
-    lastUpdated: "December 10, 2026",
+    published: "December 17, 2026",
+    lastUpdated: "December 17, 2026",
     // display names for categories whose data name differs (data keys stay as-is)
     categoryLabels: {
         Domestic: "Domestic self-supply"
